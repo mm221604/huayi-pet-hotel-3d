@@ -30,6 +30,14 @@
       this.hotelPetEntries = new Map();
       this.floatEntries = new Map();
       this.mascotEntry = null;
+      this.particles = [];
+      this.seenFloatIds = new Set();
+      this.windowGlowMats = [];
+      this.lampBulbMats = [];
+      this.streetLampLight = null;
+      this.buntingGroup = null;
+      this.rainLines = null;
+      this.lastRenderTime = performance.now();
 
       this.roomGroup = null;
       this.roomCols = 0;
@@ -50,10 +58,43 @@
       this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       this.renderer.outputColorSpace = THREE.SRGBColorSpace;
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = 1.05;
+      this.renderer.toneMappingExposure = 1.08;
 
       this.scene = new THREE.Scene();
       this.scene.background = new THREE.Color('#faefd9');
+      this.scene.fog = new THREE.FogExp2('#faefd9', 0.0085);
+
+      // 四段式日系卡通賽璐璐色階貼圖與描邊材質
+      this.toonGradientMap = new THREE.DataTexture(
+        new Uint8Array([132, 132, 132, 255, 184, 184, 184, 255, 226, 226, 226, 255, 255, 255, 255, 255]),
+        4, 1, THREE.RGBAFormat
+      );
+      this.toonGradientMap.minFilter = THREE.NearestFilter;
+      this.toonGradientMap.magFilter = THREE.NearestFilter;
+      this.toonGradientMap.generateMipmaps = false;
+      this.toonGradientMap.needsUpdate = true;
+
+      this.charOutlineMat = new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        uniforms: {
+          uColor: { value: new THREE.Color('#5a3921') },
+          uWidth: { value: 0.015 }
+        },
+        vertexShader: `
+          uniform float uWidth;
+          void main() {
+            vec3 pos = position + normalize(normal) * uWidth;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uColor;
+          void main() {
+            gl_FragColor = vec4(uColor, 1.0);
+          }
+        `
+      });
+      this.inkEdgeMat = new THREE.LineBasicMaterial({ color: '#6b4226', transparent: true, opacity: 0.42 });
 
       this.camera = new THREE.PerspectiveCamera(42, 1, 0.1, 120);
       this.controls = new this.OrbitControls(this.camera, this.canvas);
@@ -67,22 +108,82 @@
       this.raycaster = new THREE.Raycaster();
       this.floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
-      const hemi = new THREE.HemisphereLight('#fffaf0', '#e3c89c', 1.15);
-      this.scene.add(hemi);
+      this.hemiLight = new THREE.HemisphereLight('#fffdf6', '#ebd3ae', 1.28);
+      this.scene.add(this.hemiLight);
 
-      this.sunLight = new THREE.DirectionalLight('#fff5e0', 1.85);
+      this.sunLight = new THREE.DirectionalLight('#fff8eb', 1.48);
       this.sunLight.position.set(8.5, 14.0, 9.5);
       this.sunLight.castShadow = true;
-      this.sunLight.shadow.mapSize.set(1024, 1024);
+      this.sunLight.shadow.mapSize.set(2048, 2048);
+      this.sunLight.shadow.bias = -0.0006;
+      this.sunLight.shadow.normalBias = 0.02;
       this.sunLight.shadow.camera.near = 1;
-      this.sunLight.shadow.camera.far = 45;
+      this.sunLight.shadow.camera.far = 48;
       this.scene.add(this.sunLight);
 
-      const fill = new THREE.DirectionalLight('#e0f2fe', 0.55);
-      fill.position.set(-8, 6, -7);
-      this.scene.add(fill);
+      this.fillLight = new THREE.DirectionalLight('#e0f2fe', 0.58);
+      this.fillLight.position.set(-8, 6, -7);
+      this.scene.add(this.fillLight);
+
+      this.interiorLamp = new THREE.PointLight('#ffd27d', 0, 28, 1.3);
+      this.interiorLamp.position.set(0, 4.4, 0);
+      this.scene.add(this.interiorLamp);
+
+      this.fxGeos = {
+        coin: new THREE.CylinderGeometry(0.11, 0.11, 0.04, 12),
+        spark: new THREE.OctahedronGeometry(0.085, 0),
+        heart: new THREE.SphereGeometry(0.085, 8, 8),
+        cube: new THREE.BoxGeometry(0.10, 0.10, 0.10)
+      };
+      this.fxMats = {
+        coin: this._makeToonMat({ color: '#fcd34d', emissive: '#b45309', emissiveIntensity: 0.38 }),
+        spark: this._makeToonMat({ color: '#fef08a', emissive: '#eab308', emissiveIntensity: 0.55 }),
+        heart: this._makeToonMat({ color: '#fb7185', emissive: '#e11d48', emissiveIntensity: 0.45 }),
+        restock: this._makeToonMat({ color: '#38bdf8', emissive: '#0284c7', emissiveIntensity: 0.45 })
+      };
 
       this._resize();
+    }
+
+    _makeToonMat(opts = {}) {
+      const cfg = Object.assign({}, opts);
+      delete cfg.roughness;
+      delete cfg.metalness;
+      cfg.gradientMap = this.toonGradientMap;
+      return new this.THREE.MeshToonMaterial(cfg);
+    }
+
+    _addInkEdges(mesh, threshold = 26) {
+      if (!mesh || !mesh.geometry) return null;
+      const line = new this.THREE.LineSegments(
+        new this.THREE.EdgesGeometry(mesh.geometry, threshold),
+        this.inkEdgeMat
+      );
+      line.raycast = () => {};
+      mesh.add(line);
+      return line;
+    }
+
+    _toToonMaterial(srcMat) {
+      if (!srcMat) return this._makeToonMat({ color: '#ffffff' });
+      const THREE = this.THREE;
+      const col = srcMat.color ? srcMat.color.clone().offsetHSL(0, 0.05, 0.04) : new THREE.Color('#ffffff');
+      const cfg = {
+        color: col,
+        gradientMap: this.toonGradientMap,
+        transparent: !!srcMat.transparent,
+        opacity: srcMat.opacity !== undefined ? srcMat.opacity : 1,
+        alphaTest: srcMat.alphaTest || 0,
+        side: srcMat.side !== undefined ? srcMat.side : THREE.FrontSide,
+        vertexColors: !!srcMat.vertexColors
+      };
+      if (srcMat.map) cfg.map = srcMat.map;
+      if (srcMat.emissive && srcMat.emissive.getHex() !== 0) {
+        cfg.emissive = srcMat.emissive.clone();
+        cfg.emissiveIntensity = srcMat.emissiveIntensity !== undefined ? srcMat.emissiveIntensity : 0.4;
+      }
+      if (srcMat.emissiveMap) cfg.emissiveMap = srcMat.emissiveMap;
+      return new THREE.MeshToonMaterial(cfg);
     }
 
     resetCamera() {
@@ -173,29 +274,52 @@
       this.roomRows = rows;
       this.roomThemeId = themeId;
       this.scene.background = new THREE.Color(tc.bg);
+      if (this.scene.fog) this.scene.fog.color.set(tc.bg);
+      this.windowGlowMats = [];
+      this.lampBulbMats = [];
       const roomGroup = new THREE.Group();
 
       // 更新陰影覆蓋範圍
-      const halfSpan = Math.max(cols, rows) * 0.65;
+      const halfSpan = Math.max(cols, rows) * 0.72;
       this.sunLight.shadow.camera.left = -halfSpan;
       this.sunLight.shadow.camera.right = halfSpan;
       this.sunLight.shadow.camera.top = halfSpan;
       this.sunLight.shadow.camera.bottom = -halfSpan;
       this.sunLight.shadow.camera.updateProjectionMatrix();
 
-      // 地基底座
+      // 戶外庭園草地與石磚人行道底座（袖珍娃娃屋＋卡通勾邊底座）
+      const lawnMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(cols + 4.4, 0.14, rows + 4.4),
+        this._makeToonMat({ color: '#b4e391' })
+      );
+      lawnMesh.position.set(0, -0.36, 0);
+      lawnMesh.receiveShadow = true;
+      this._addInkEdges(lawnMesh, 28);
+      roomGroup.add(lawnMesh);
+
+      const sidewalkMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(cols + 2.6, 0.18, rows + 2.6),
+        this._makeToonMat({ color: '#f5ebd9' })
+      );
+      sidewalkMesh.position.set(0, -0.27, 0);
+      sidewalkMesh.receiveShadow = true;
+      this._addInkEdges(sidewalkMesh, 28);
+      roomGroup.add(sidewalkMesh);
+
+      // 店面地基底座
       const baseGeo = new THREE.BoxGeometry(cols + 0.36, 0.28, rows + 0.36);
-      const baseMat = new THREE.MeshStandardMaterial({ color: tc.base, roughness: 0.8 });
+      const baseMat = this._makeToonMat({ color: tc.base });
       const baseMesh = new THREE.Mesh(baseGeo, baseMat);
       baseMesh.position.set(0, -0.15, 0);
       baseMesh.receiveShadow = true;
+      this._addInkEdges(baseMesh, 28);
       roomGroup.add(baseMesh);
 
       // 地板磁磚
       const tileGeo = new THREE.BoxGeometry(0.985, 0.06, 0.985);
-      const matEven = new THREE.MeshStandardMaterial({ color: tc.tileEven, roughness: 0.78 });
-      const matOdd = new THREE.MeshStandardMaterial({ color: tc.tileOdd, roughness: 0.78 });
-      const matEnt = new THREE.MeshStandardMaterial({ color: '#ef4444', roughness: 0.65 });
+      const matEven = this._makeToonMat({ color: tc.tileEven });
+      const matOdd = this._makeToonMat({ color: tc.tileOdd });
+      const matEnt = this._makeToonMat({ color: '#f87171' });
 
       for (let y = 0; y < rows; y++) {
         for (let x = 0; x < cols; x++) {
@@ -203,7 +327,7 @@
           const m = isEnt ? matEnt : (x + y) % 2 === 0 ? matEven : matOdd;
           const tile = new THREE.Mesh(tileGeo, m);
           const wpos = this._gridToWorld(x, y);
-          tile.position.set(wpos.x, isEnt ? -0.02 : -0.03, wpos.z);
+          tile.position.set(wpos.x, isEnt ? -0.027 : -0.03, wpos.z);
           tile.receiveShadow = true;
           roomGroup.add(tile);
         }
@@ -219,30 +343,33 @@
         new THREE.MeshBasicMaterial({ map: entTex, transparent: true })
       );
       entLabel.rotation.x = -Math.PI / 2;
-      entLabel.position.set(entCenter.x, 0.015, entCenter.z);
+      entLabel.position.set(entCenter.x, 0.005, entCenter.z);
       roomGroup.add(entLabel);
 
       // 兩面後牆
-      const wallLeftMat = new THREE.MeshStandardMaterial({ color: tc.wallLeft, roughness: 0.8 });
-      const wallRightMat = new THREE.MeshStandardMaterial({ color: tc.wallRight, roughness: 0.8 });
+      const wallLeftMat = this._makeToonMat({ color: tc.wallLeft });
+      const wallRightMat = this._makeToonMat({ color: tc.wallRight });
 
       const wallLeft = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.5, rows + 0.36), wallLeftMat);
       wallLeft.position.set(-cols * 0.5 - 0.09, 1.22, 0);
       wallLeft.receiveShadow = true;
+      this._addInkEdges(wallLeft, 28);
       roomGroup.add(wallLeft);
 
       const wallRight = new THREE.Mesh(new THREE.BoxGeometry(cols + 0.36, 2.5, 0.18), wallRightMat);
       wallRight.position.set(0, 1.22, -rows * 0.5 - 0.09);
       wallRight.receiveShadow = true;
+      this._addInkEdges(wallRight, 28);
       roomGroup.add(wallRight);
 
       // 招牌與海報
       const signTex = this._makeShopSignTexture(theme);
       const signBoard = new THREE.Mesh(
         new THREE.BoxGeometry(4.6, 0.88, 0.08),
-        new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.45 })
+        this._makeToonMat({ map: signTex })
       );
       signBoard.position.set(0.2, 1.55, -rows * 0.5 + 0.04);
+      this._addInkEdges(signBoard, 28);
       roomGroup.add(signBoard);
 
       const posterTex = this._makeTextTexture('用品・美容・毛孩住宿', {
@@ -250,10 +377,245 @@
       });
       const poster = new THREE.Mesh(
         new THREE.BoxGeometry(0.06, 0.72, 2.6),
-        new THREE.MeshStandardMaterial({ map: posterTex, roughness: 0.5 })
+        this._makeToonMat({ map: posterTex })
       );
       poster.position.set(-cols * 0.5 + 0.04, 1.52, -0.3);
+      this._addInkEdges(poster, 28);
       roomGroup.add(poster);
+
+      // 牆面踢腳板與頂部飾線
+      const trimMat = this._makeToonMat({ color: tc.base });
+      const trimLeftBot = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.22, rows + 0.3), trimMat);
+      trimLeftBot.position.set(-cols * 0.5 + 0.02, 0.11, 0);
+      roomGroup.add(trimLeftBot);
+      const trimLeftTop = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.12, rows + 0.42), trimMat);
+      trimLeftTop.position.set(-cols * 0.5 - 0.09, 2.50, 0);
+      this._addInkEdges(trimLeftTop, 28);
+      roomGroup.add(trimLeftTop);
+
+      const trimRightBot = new THREE.Mesh(new THREE.BoxGeometry(cols + 0.3, 0.22, 0.05), trimMat);
+      trimRightBot.position.set(0, 0.11, -rows * 0.5 + 0.02);
+      roomGroup.add(trimRightBot);
+      const trimRightTop = new THREE.Mesh(new THREE.BoxGeometry(cols + 0.42, 0.12, 0.24), trimMat);
+      trimRightTop.position.set(0, 2.50, -rows * 0.5 - 0.09);
+      this._addInkEdges(trimRightTop, 28);
+      roomGroup.add(trimRightTop);
+
+      // 精品大玻璃櫥窗＋條紋遮雨棚（晚上會透出暖光）
+      const frameMat = this._makeToonMat({ color: '#fffaf0' });
+      const awningColorA = this._makeToonMat({ color: tc.signBg });
+      const awningColorB = this._makeToonMat({ color: '#fffaf0' });
+      const addBoutiqueWindow = (wx, wz, rotY, width) => {
+        const wg = new THREE.Group();
+        wg.position.set(wx, 1.48, wz);
+        wg.rotation.y = rotY;
+
+        const winGlass = new THREE.Mesh(
+          new THREE.PlaneGeometry(width, 1.05),
+          this._makeToonMat({
+            color: '#dff4ff',
+            emissive: '#ffd27d',
+            emissiveIntensity: 0.08,
+            transparent: true,
+            opacity: 0.78
+          })
+        );
+        winGlass.position.z = 0.02;
+        this.windowGlowMats.push(winGlass.material);
+        wg.add(winGlass);
+
+        const barH = new THREE.Mesh(new THREE.BoxGeometry(width + 0.12, 0.08, 0.08), frameMat);
+        barH.position.set(0, -0.54, 0.03);
+        this._addInkEdges(barH, 28);
+        wg.add(barH);
+        const barTop = new THREE.Mesh(new THREE.BoxGeometry(width + 0.12, 0.08, 0.08), frameMat);
+        barTop.position.set(0, 0.54, 0.03);
+        this._addInkEdges(barTop, 28);
+        wg.add(barTop);
+        const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.04, 0.06), frameMat);
+        mullion.position.set(0, 0, 0.03);
+        wg.add(mullion);
+
+        const slats = 6;
+        const slatW = (width + 0.16) / slats;
+        for (let i = 0; i < slats; i++) {
+          const slat = new THREE.Mesh(
+            new THREE.BoxGeometry(slatW * 0.98, 0.07, 0.38),
+            i % 2 === 0 ? awningColorA : awningColorB
+          );
+          slat.position.set(-width * 0.5 - 0.08 + slatW * (i + 0.5), 0.58, 0.18);
+          slat.rotation.x = 0.38;
+          slat.castShadow = true;
+          this._addInkEdges(slat, 28);
+          wg.add(slat);
+        }
+        roomGroup.add(wg);
+      };
+
+      addBoutiqueWindow(-cols * 0.5 + 1.55, -rows * 0.5 + 0.02, 0, 1.65);
+      addBoutiqueWindow(cols * 0.5 - 1.55, -rows * 0.5 + 0.02, 0, 1.65);
+      addBoutiqueWindow(-cols * 0.5 + 0.02, rows * 0.5 - 1.95, Math.PI / 2, 1.85);
+
+      // 牆面迷你黃銅壁燈（傍晚自動點亮）
+      const brassMat = this._makeToonMat({ color: '#f59e0b' });
+      const addWallLamp = (lx, lz, rotY) => {
+        const lg = new THREE.Group();
+        lg.position.set(lx, 2.26, lz);
+        lg.rotation.y = rotY;
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.22), brassMat);
+        arm.position.z = 0.11;
+        lg.add(arm);
+        const shade = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.12, 12), brassMat);
+        shade.position.set(0, -0.05, 0.2);
+        lg.add(shade);
+        const bulbMat = this._makeToonMat({
+          color: '#fef3c7', emissive: '#fbbf24', emissiveIntensity: 0.22
+        });
+        this.lampBulbMats.push(bulbMat);
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), bulbMat);
+        bulb.position.set(0, -0.10, 0.2);
+        lg.add(bulb);
+        roomGroup.add(lg);
+      };
+      addWallLamp(-1.4, -rows * 0.5 + 0.02, 0);
+      addWallLamp(1.8, -rows * 0.5 + 0.02, 0);
+      addWallLamp(-cols * 0.5 + 0.02, -0.3, Math.PI / 2);
+
+      // 慶典活動彩色三角旗（市集／網紅／朝聖日顯示）
+      const buntingGroup = new THREE.Group();
+      const flagColors = ['#fb7185', '#fbbf24', '#34d399', '#38bdf8', '#c084fc'];
+      for (let i = 0; i < 8; i++) {
+        const flag = new THREE.Mesh(
+          new THREE.ConeGeometry(0.12, 0.22, 3),
+          this._makeToonMat({ color: flagColors[i % flagColors.length] })
+        );
+        flag.rotation.x = Math.PI;
+        flag.position.set(-cols * 0.4 + i * (cols * 0.11), 2.34, -rows * 0.5 + 0.16);
+        this._addInkEdges(flag, 30);
+        buntingGroup.add(flag);
+      }
+      buntingGroup.visible = false;
+      this.buntingGroup = buntingGroup;
+      roomGroup.add(buntingGroup);
+
+      // 門口戶外裝飾（盆栽、小黑板、複古路燈 — 放在網格外面，完全不擋點擊）
+      const potMat = this._makeToonMat({ color: '#d97757' });
+      const leafMatA = this._makeToonMat({ color: '#4ade80' });
+      const leafMatB = this._makeToonMat({ color: '#22c55e' });
+      const addPottedBush = (px, pz) => {
+        const pg = new THREE.Group();
+        pg.position.set(px, -0.18, pz);
+        const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.16, 0.30, 12), potMat);
+        pot.position.y = 0.15;
+        pot.castShadow = true;
+        this._addInkEdges(pot, 35);
+        pg.add(pot);
+        const b1 = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), leafMatA);
+        b1.position.y = 0.42;
+        b1.castShadow = true;
+        pg.add(b1);
+        const b2 = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), leafMatB);
+        b2.position.set(0.12, 0.52, 0.08);
+        pg.add(b2);
+        roomGroup.add(pg);
+      };
+      addPottedBush(entCenter.x - 1.38, rows * 0.5 + 0.52);
+      addPottedBush(entCenter.x + 1.38, rows * 0.5 + 0.52);
+
+      // 戶外右側復古小路燈
+      const lampGroup = new THREE.Group();
+      lampGroup.position.set(cols * 0.5 + 0.58, -0.18, rows * 0.5 + 0.58);
+      const ironMat = this._makeToonMat({ color: '#475569' });
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.085, 2.25, 10), ironMat);
+      post.position.y = 1.12;
+      post.castShadow = true;
+      lampGroup.add(post);
+      const lanternCap = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.18, 6), ironMat);
+      lanternCap.position.y = 2.42;
+      this._addInkEdges(lanternCap, 28);
+      lampGroup.add(lanternCap);
+      const lanternBulbMat = this._makeToonMat({
+        color: '#fef3c7', emissive: '#fbbf24', emissiveIntensity: 0.25
+      });
+      this.lampBulbMats.push(lanternBulbMat);
+      const lanternGlass = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.12, 0.24, 6), lanternBulbMat);
+      lanternGlass.position.y = 2.24;
+      this._addInkEdges(lanternGlass, 28);
+      lampGroup.add(lanternGlass);
+      this.streetLampLight = new THREE.PointLight('#ffd27d', 0, 12, 1.5);
+      this.streetLampLight.position.set(0, 2.15, 0);
+      lampGroup.add(this.streetLampLight);
+      roomGroup.add(lampGroup);
+
+      // 戶外左側迎賓小立牌
+      const standGroup = new THREE.Group();
+      standGroup.position.set(-cols * 0.5 - 0.55, -0.18, rows * 0.5 + 0.55);
+      standGroup.rotation.y = Math.PI / 5;
+      const woodMat = this._makeToonMat({ color: '#a16207' });
+      const standBoard = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.72, 0.08), woodMat);
+      standBoard.position.y = 0.36;
+      standBoard.castShadow = true;
+      this._addInkEdges(standBoard, 28);
+      standGroup.add(standBoard);
+      const standTex = this._makeTextTexture('歡迎毛孩光臨🐾', {
+        bg: '#fef3c7', border: '#d97706', color: '#7c2d12', width: 256, height: 180, fontSize: 32
+      });
+      const standFace = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.46, 0.56),
+        new THREE.MeshBasicMaterial({ map: standTex })
+      );
+      standFace.position.set(0, 0.40, 0.045);
+      standGroup.add(standFace);
+      roomGroup.add(standGroup);
+
+      // 日系卡通蓬蓬飄浮雲朵群（遠景天際慢慢飄動）
+      const cloudGroup = new THREE.Group();
+      this.cloudMat = this._makeToonMat({ color: '#fffdf7' });
+      const cloudLayout = [
+        [-6.5, 4.4, -rows * 0.5 - 4.2, 1.15],
+        [-1.8, 5.2, -rows * 0.5 - 5.4, 0.95],
+        [4.2, 4.6, -rows * 0.5 - 4.0, 1.25],
+        [8.5, 3.8, -1.6, 0.9],
+        [-cols * 0.5 - 4.4, 4.1, -1.8, 1.0],
+        [-cols * 0.5 - 3.8, 4.8, 3.8, 0.85]
+      ];
+      for (const [cx, cy, cz, cs] of cloudLayout) {
+        const cg = new THREE.Group();
+        cg.position.set(cx, cy, cz);
+        cg.scale.setScalar(cs);
+        for (const [ox, oy, oz, r] of [[-0.45, -0.05, 0, 0.42], [0, 0.14, 0, 0.56], [0.48, -0.04, 0.04, 0.38]]) {
+          const puff = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), this.cloudMat);
+          puff.position.set(ox, oy, oz);
+          cg.add(puff);
+        }
+        cg.userData = { baseX: cx, baseY: cy, speed: 0.14 + Math.random() * 0.08, phase: Math.random() * Math.PI * 2 };
+        cloudGroup.add(cg);
+      }
+      this.cloudGroup = cloudGroup;
+      roomGroup.add(cloudGroup);
+
+      // 3D 細雨粒子系統
+      const dropCount = 140;
+      const rainPos = new Float32Array(dropCount * 6);
+      const spanW = cols + 5;
+      const spanD = rows + 5;
+      for (let i = 0; i < dropCount; i++) {
+        const rx = (Math.random() - 0.5) * spanW;
+        const ry = Math.random() * 8;
+        const rz = (Math.random() - 0.5) * spanD;
+        rainPos[i * 6] = rx;
+        rainPos[i * 6 + 1] = ry;
+        rainPos[i * 6 + 2] = rz;
+        rainPos[i * 6 + 3] = rx - 0.06;
+        rainPos[i * 6 + 4] = ry - 0.42;
+        rainPos[i * 6 + 5] = rz + 0.04;
+      }
+      const rainGeo = new THREE.BufferGeometry();
+      rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+      const rainMat = new THREE.LineBasicMaterial({ color: '#bae6fd', transparent: true, opacity: 0.6 });
+      this.rainLines = new THREE.LineSegments(rainGeo, rainMat);
+      this.rainLines.visible = false;
+      roomGroup.add(this.rainLines);
 
       this.hoverMesh = new THREE.Mesh(
         new THREE.BoxGeometry(0.96, 0.04, 0.96),
@@ -272,7 +634,7 @@
       this.previewArrow = new THREE.Group();
       const arrowCone = new THREE.Mesh(
         new THREE.ConeGeometry(0.18, 0.42, 12),
-        new THREE.MeshStandardMaterial({ color: '#fbbf24', emissive: '#92400e', emissiveIntensity: 0.35 })
+        this._makeToonMat({ color: '#fbbf24', emissive: '#92400e', emissiveIntensity: 0.35 })
       );
       arrowCone.rotation.x = Math.PI / 2;
       arrowCone.position.set(0, 0, 0.36);
@@ -405,12 +767,40 @@
             bytes.buffer,
             '',
             (gltf) => {
-              gltf.scene.traverse((ch) => {
-                if (ch.isMesh) {
-                  ch.castShadow = true;
-                  ch.receiveShadow = true;
+              const isCharacter = key.startsWith('char_') || key.endsWith('_dog') || key.endsWith('_cat');
+              gltf.scene.updateMatrixWorld(true);
+              const box = new this.THREE.Box3().setFromObject(gltf.scene);
+              if (Number.isFinite(box.min.y) && Math.abs(box.min.y) > 0.0005) {
+                const liftY = -box.min.y + (isCharacter ? 0.006 : 0);
+                for (const child of gltf.scene.children) {
+                  child.position.y += liftY;
                 }
+              }
+              const meshes = [];
+              gltf.scene.traverse((ch) => {
+                if (ch.isMesh) meshes.push(ch);
               });
+              for (const ch of meshes) {
+                ch.castShadow = true;
+                ch.receiveShadow = true;
+                if (Array.isArray(ch.material)) {
+                  ch.material = ch.material.map((m) => this._toToonMaterial(m));
+                } else {
+                  ch.material = this._toToonMaterial(ch.material);
+                }
+                if (isCharacter && ch.geometry) {
+                  if (!ch.geometry.attributes.normal) {
+                    ch.geometry.computeVertexNormals();
+                  }
+                  const outline = new this.THREE.Mesh(ch.geometry, this.charOutlineMat);
+                  outline.castShadow = false;
+                  outline.receiveShadow = false;
+                  outline.raycast = () => {};
+                  ch.add(outline);
+                } else if (!isCharacter && ch.geometry) {
+                  this._addInkEdges(ch, 30);
+                }
+              }
               this.templates[key] = gltf.scene;
               resolve();
             },
@@ -492,11 +882,58 @@
             stockSprite: null,
             stockKey: null,
             progressSprite: null,
-            progressKey: null
+            progressKey: null,
+            stockBarFill: null,
+            barHalfW: 0.44,
+            emptyRing: null
           };
+
+          if (fac.productId) {
+            const barW = def && def.width > 1 ? 1.24 : 0.62;
+            const barBg = new THREE.Mesh(
+              new THREE.BoxGeometry(barW + 0.04, 0.055, 0.05),
+              new THREE.MeshBasicMaterial({ color: '#334155' })
+            );
+            barBg.position.set(0, 0.06, 0.44);
+            group.add(barBg);
+
+            const barFill = new THREE.Mesh(
+              new THREE.BoxGeometry(barW, 0.045, 0.06),
+              new THREE.MeshBasicMaterial({ color: '#22c55e' })
+            );
+            barFill.position.set(0, 0.06, 0.445);
+            group.add(barFill);
+            entry.stockBarFill = barFill;
+            entry.barHalfW = barW * 0.5;
+
+            const emptyRing = new THREE.Mesh(
+              new THREE.RingGeometry(0.42, 0.54, 22),
+              new THREE.MeshBasicMaterial({ color: '#ef4444', side: THREE.DoubleSide, transparent: true, opacity: 0.75 })
+            );
+            emptyRing.rotation.x = -Math.PI / 2;
+            emptyRing.position.set(0, 0.025, 0);
+            emptyRing.visible = false;
+            group.add(emptyRing);
+            entry.emptyRing = emptyRing;
+          }
 
           this.scene.add(group);
           this.facilityEntries.set(fac.id, entry);
+        }
+
+        if (entry.stockBarFill && fac.productId) {
+          const maxS = Math.max(1, this.sim.grid.getFacilityMaxStock(fac));
+          const ratio = Math.max(0, Math.min(1, fac.stock / maxS));
+          entry.stockBarFill.scale.x = Math.max(0.02, ratio);
+          entry.stockBarFill.position.x = -entry.barHalfW * (1 - ratio);
+          entry.stockBarFill.material.color.set(ratio > 0.5 ? '#22c55e' : ratio > 0.15 ? '#f59e0b' : '#ef4444');
+          if (entry.emptyRing) {
+            entry.emptyRing.visible = fac.stock === 0;
+            if (entry.emptyRing.visible) {
+              const p = 1 + Math.sin(performance.now() * 0.008) * 0.08;
+              entry.emptyRing.scale.set(p, p, 1);
+            }
+          }
         }
 
         if (fac.broken) {
@@ -626,8 +1063,9 @@
             }
             bagMesh = new THREE.Mesh(
               new THREE.BoxGeometry(0.14, 0.16, 0.10),
-              new THREE.MeshStandardMaterial({ color: '#fbbf24', roughness: 0.5 })
+              this._makeToonMat({ color: '#fbbf24' })
             );
+            this._addInkEdges(bagMesh, 26);
             bagMesh.position.set(0.24, 0.26, 0);
             bagMesh.visible = false;
             group.add(bagMesh);
@@ -689,6 +1127,8 @@
         entry.group.position.set(wpos.x, bob, wpos.z);
         if (this.styleMode === '3d-figurine' && entry.bodyNode) {
           entry.bodyNode.rotation.y = entry.yaw;
+          const breath = moving ? 1 : 1 + Math.sin(performance.now() * 0.004 + c.id) * 0.015;
+          entry.bodyNode.scale.set(0.95, 0.95 * breath, 0.95);
           if (entry.bagMesh) entry.bagMesh.visible = c.cart.length > 0;
         }
 
@@ -769,8 +1209,9 @@
 
           const boxMesh = new THREE.Mesh(
             new THREE.BoxGeometry(0.28, 0.24, 0.28),
-            new THREE.MeshStandardMaterial({ color: '#d97706', roughness: 0.65 })
+            this._makeToonMat({ color: '#f59e0b' })
           );
+          this._addInkEdges(boxMesh, 26);
           boxMesh.position.set(0, 0.48, 0.22);
           boxMesh.visible = false;
           group.add(boxMesh);
@@ -779,13 +1220,13 @@
           const broomGroup = new THREE.Group();
           const stick = new THREE.Mesh(
             new THREE.CylinderGeometry(0.022, 0.022, 0.72, 8),
-            new THREE.MeshStandardMaterial({ color: '#92400e', roughness: 0.6 })
+            this._makeToonMat({ color: '#a16207' })
           );
           stick.position.set(0, 0.36, 0);
           broomGroup.add(stick);
           const brush = new THREE.Mesh(
             new THREE.ConeGeometry(0.11, 0.16, 10),
-            new THREE.MeshStandardMaterial({ color: '#eab308', roughness: 0.8 })
+            this._makeToonMat({ color: '#fde047' })
           );
           brush.position.set(0, 0.06, 0);
           broomGroup.add(brush);
@@ -825,6 +1266,8 @@
         entry.group.position.set(wpos.x + sway, bob, wpos.z);
         if (this.styleMode === '3d-figurine' && entry.bodyNode) {
           entry.bodyNode.rotation.y = entry.yaw;
+          const breath = moving ? 1 : 1 + Math.sin(performance.now() * 0.0045 + s.id) * 0.015;
+          entry.bodyNode.scale.set(0.95, 0.95 * breath, 0.95);
         }
         if (entry.boxMesh) {
           entry.boxMesh.visible = s.state === 'TO_RESTOCK';
@@ -874,7 +1317,7 @@
           if (kind === 'puddle') {
             const pud = new THREE.Mesh(
               new THREE.CircleGeometry(0.32, 16),
-              new THREE.MeshStandardMaterial({ color: '#38bdf8', roughness: 0.15, transparent: true, opacity: 0.72 })
+              this._makeToonMat({ color: '#38bdf8', transparent: true, opacity: 0.76 })
             );
             pud.rotation.x = -Math.PI / 2;
             pud.position.y = 0.02;
@@ -883,7 +1326,7 @@
             for (const [fx, fz, r] of [[-0.08, 0, 0.11], [0.09, 0.06, 0.09], [0.02, -0.09, 0.08]]) {
               const fb = new THREE.Mesh(
                 new THREE.SphereGeometry(r, 8, 6),
-                new THREE.MeshStandardMaterial({ color: '#f59e0b', roughness: 0.9 })
+                this._makeToonMat({ color: '#fbbf24' })
               );
               fb.scale.set(1.1, 0.65, 1.1);
               fb.position.set(fx, r * 0.5, fz);
@@ -946,7 +1389,7 @@
 
           // 洗澡時可愛泡泡環繞效果
           const foamGroup = new THREE.Group();
-          const foamMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.35, transparent: true, opacity: 0.9 });
+          const foamMat = this._makeToonMat({ color: '#ffffff', transparent: true, opacity: 0.92 });
           for (const [fx, fy, fz, r] of [
             [-0.22, 0.28, 0.14, 0.11],
             [0.24, 0.32, -0.1, 0.10],
@@ -984,7 +1427,7 @@
         }
         const wpos = this._gridToWorld(fac.x + (fac.w - 1) * 0.5, fac.y + (fac.h - 1) * 0.5);
         const bounce = Math.abs(Math.sin(nowMs * 0.008)) * 0.06;
-        entry.group.position.set(wpos.x, (job.stage === 'BATHING' ? 0.72 : 0.78) + bounce, wpos.z);
+        entry.group.position.set(wpos.x, (job.stage === 'BATHING' ? 0.56 : 0.77) + bounce, wpos.z);
       }
       for (const [id, entry] of this.groomPetEntries) {
         if (!groomIds.has(id)) {
@@ -1018,13 +1461,13 @@
           const ang = (room.rotation || 0) * (Math.PI / 2);
           const offX = -0.26 * Math.cos(ang);
           const offZ = 0.26 * Math.sin(ang);
-          group.position.set(wpos.x + offX, 0.24, wpos.z + offZ);
+          group.position.set(wpos.x + offX, 0.21, wpos.z + offZ);
           group.rotation.y = ang;
           this.scene.add(group);
           entry = { group, baseX: wpos.x + offX, baseZ: wpos.z + offZ };
           this.hotelPetEntries.set(stay.id, entry);
         }
-        entry.group.position.y = 0.24 + Math.abs(Math.sin(nowMs * 0.004 + stay.id)) * 0.03;
+        entry.group.position.y = 0.21 + Math.abs(Math.sin(nowMs * 0.004 + stay.id)) * 0.03;
       }
       for (const [id, entry] of this.hotelPetEntries) {
         if (!hotelIds.has(id)) {
@@ -1034,11 +1477,164 @@
       }
     }
 
+    _spawnBurst(gx, gy, kind) {
+      if (this.particles.length > 80) return;
+      const wpos = this._gridToWorld(gx, gy);
+      const count = kind === 'coin' ? 8 : kind === 'sparkle' ? 9 : kind === 'heart' ? 7 : 6;
+      const geo = this.fxGeos[kind === 'coin' ? 'coin' : kind === 'heart' ? 'heart' : kind === 'restock' ? 'cube' : 'spark'];
+      const mat = this.fxMats[kind === 'coin' ? 'coin' : kind === 'heart' ? 'heart' : kind === 'restock' ? 'restock' : 'spark'];
+      for (let i = 0; i < count; i++) {
+        const mesh = new this.THREE.Mesh(geo, mat);
+        const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+        const speedXZ = 0.7 + Math.random() * 0.9;
+        mesh.position.set(wpos.x, 1.15, wpos.z);
+        this.scene.add(mesh);
+        this.particles.push({
+          mesh,
+          vx: Math.cos(angle) * speedXZ,
+          vy: 2.0 + Math.random() * 1.4,
+          vz: Math.sin(angle) * speedXZ,
+          spin: (Math.random() - 0.5) * 8,
+          life: 0.75 + Math.random() * 0.3,
+          maxLife: 1.0
+        });
+      }
+    }
+
+    _updateParticles(dt) {
+      for (let i = this.particles.length - 1; i >= 0; i--) {
+        const p = this.particles[i];
+        p.life -= dt;
+        if (p.life <= 0) {
+          this.scene.remove(p.mesh);
+          this.particles.splice(i, 1);
+          continue;
+        }
+        p.vy -= 4.8 * dt;
+        p.mesh.position.x += p.vx * dt;
+        p.mesh.position.y = Math.max(0.08, p.mesh.position.y + p.vy * dt);
+        p.mesh.position.z += p.vz * dt;
+        p.mesh.rotation.y += p.spin * dt;
+        const sc = Math.max(0.1, p.life / p.maxLife);
+        p.mesh.scale.setScalar(sc);
+      }
+    }
+
+    _updateAtmosphere(dt) {
+      const theme = PetShop.CONFIG.DECOR_THEMES[this.sim.decorTheme || 'warm_wood'] || PetShop.CONFIG.DECOR_THEMES.warm_wood;
+      const baseColor = new this.THREE.Color(theme.colors.bg);
+      const sunsetColor = new this.THREE.Color('#f7c69e');
+      const nightColor = new this.THREE.Color('#232c4b');
+      const rainTint = new this.THREE.Color('#cfdbe8');
+
+      const min = this.sim.minute || 540;
+      let sunsetMix = 0;
+      let nightMix = 0;
+      if (min >= 990 && min < 1140) {
+        sunsetMix = (min - 990) / 150;
+      } else if (min >= 1140) {
+        sunsetMix = 1 - Math.min(1, (min - 1140) / 100);
+        nightMix = Math.min(1, (min - 1140) / 110);
+      }
+
+      const evId = this.sim.currentEvent ? this.sim.currentEvent.id : 'sunny';
+      const isRain = evId === 'rain';
+      const isFest = evId === 'market' || evId === 'fans' || evId === 'corgi';
+
+      const sky = baseColor.clone().lerp(sunsetColor, sunsetMix * 0.65).lerp(nightColor, nightMix * 0.82);
+      if (isRain) sky.lerp(rainTint, 0.35);
+      this.scene.background.copy(sky);
+      if (this.scene.fog) this.scene.fog.color.copy(sky);
+
+      const daySun = new this.THREE.Color('#fff8eb');
+      const sunSunset = new this.THREE.Color('#fb923c');
+      const moonColor = new this.THREE.Color('#a5b4fc');
+      this.sunLight.color.copy(daySun).lerp(sunSunset, sunsetMix).lerp(moonColor, nightMix);
+      this.sunLight.intensity = (1.48 - sunsetMix * 0.25 - nightMix * 0.85) * (isRain ? 0.78 : 1.0);
+      this.sunLight.position.set(8.5 - sunsetMix * 2.5, 14.0 - sunsetMix * 4.5, 9.5 - nightMix * 2.0);
+      this.hemiLight.intensity = 1.28 - nightMix * 0.56;
+
+      if (this.cloudMat) {
+        const dayCloud = new this.THREE.Color('#fffdf7');
+        const sunsetCloud = new this.THREE.Color('#fed7aa');
+        const nightCloud = new this.THREE.Color('#64748b');
+        const rainCloud = new this.THREE.Color('#94a3b8');
+        this.cloudMat.color.copy(dayCloud).lerp(sunsetCloud, sunsetMix * 0.75).lerp(nightCloud, nightMix * 0.75);
+        if (isRain) this.cloudMat.color.lerp(rainCloud, 0.45);
+      }
+      if (this.cloudGroup) {
+        const nowS = performance.now() * 0.001;
+        for (const cg of this.cloudGroup.children) {
+          const ud = cg.userData;
+          if (!ud) continue;
+          const wrapSpan = (this.roomCols || 10) + 12;
+          const offset = ((nowS * ud.speed + ud.phase * 2.5) % wrapSpan) - wrapSpan * 0.5;
+          cg.position.x = ud.baseX + offset * 0.45;
+          cg.position.y = ud.baseY + Math.sin(nowS * 0.9 + ud.phase) * 0.09;
+        }
+      }
+
+      const warmGlow = Math.min(1, sunsetMix * 0.6 + nightMix * 1.0);
+      this.interiorLamp.intensity = warmGlow * 3.2;
+      if (this.streetLampLight) this.streetLampLight.intensity = warmGlow * 2.4;
+      for (const m of this.windowGlowMats) {
+        m.emissiveIntensity = 0.08 + warmGlow * 0.78;
+      }
+      for (const m of this.lampBulbMats) {
+        m.emissiveIntensity = 0.2 + warmGlow * 1.15;
+      }
+
+      if (this.buntingGroup) {
+        this.buntingGroup.visible = isFest;
+        if (isFest) {
+          this.buntingGroup.position.y = Math.sin(performance.now() * 0.004) * 0.025;
+        }
+      }
+
+      if (this.rainLines) {
+        this.rainLines.visible = isRain;
+        if (isRain) {
+          const arr = this.rainLines.geometry.attributes.position.array;
+          const dy = 11.5 * dt;
+          const dx = -1.6 * dt;
+          for (let i = 0; i < arr.length; i += 6) {
+            arr[i] += dx;
+            arr[i + 1] -= dy;
+            arr[i + 3] += dx;
+            arr[i + 4] -= dy;
+            if (arr[i + 4] < -0.2) {
+              const resetY = 7.2 + Math.random() * 1.2;
+              const rx = (Math.random() - 0.5) * (this.roomCols + 5);
+              const rz = (Math.random() - 0.5) * (this.roomRows + 5);
+              arr[i] = rx;
+              arr[i + 1] = resetY;
+              arr[i + 2] = rz;
+              arr[i + 3] = rx - 0.06;
+              arr[i + 4] = resetY - 0.42;
+              arr[i + 5] = rz + 0.04;
+            }
+          }
+          this.rainLines.geometry.attributes.position.needsUpdate = true;
+        }
+      }
+    }
+
     _syncFloatingTexts() {
       const THREE = this.THREE;
       const activeIds = new Set();
       for (const ft of this.sim.floatingTexts) {
         activeIds.add(ft.id);
+        if (!this.seenFloatIds.has(ft.id)) {
+          this.seenFloatIds.add(ft.id);
+          if (this.seenFloatIds.size > 200) this.seenFloatIds.clear();
+          const txt = ft.text || '';
+          if (txt.includes('$')) this._spawnBurst(ft.gx, ft.gy, 'coin');
+          else if (txt.includes('❤') || txt.includes('💖') || txt.includes('開心')) this._spawnBurst(ft.gx, ft.gy, 'heart');
+          else if (txt.includes('補貨')) this._spawnBurst(ft.gx, ft.gy, 'restock');
+          else if (txt.includes('乾淨') || txt.includes('修好') || txt.includes('Lv.') || txt.includes('完成')) {
+            this._spawnBurst(ft.gx, ft.gy, 'sparkle');
+          }
+        }
         let sp = this.floatEntries.get(ft.id);
         if (!sp) {
           const tex = this._getCachedBadgeTexture(
@@ -1148,12 +1744,12 @@
         }
         const tagSprite = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true }));
         tagSprite.scale.set(1.32, 0.30, 1);
-        tagSprite.position.set(0, 1.05, 0);
+        tagSprite.position.set(0, 1.12, 0);
         group.add(tagSprite);
 
         const bubbleSprite = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true }));
         bubbleSprite.scale.set(1.35, 0.32, 1);
-        bubbleSprite.position.set(0, 1.38, 0);
+        bubbleSprite.position.set(0, 1.44, 0);
         bubbleSprite.visible = false;
         group.add(bubbleSprite);
 
@@ -1204,9 +1800,15 @@
 
     render() {
       if (!this.active) return;
+      const now = performance.now();
+      const dt = Math.min(0.1, Math.max(0.001, (now - this.lastRenderTime) / 1000));
+      this.lastRenderTime = now;
+
       if (this.roomCols !== this.sim.grid.cols || this.roomRows !== this.sim.grid.rows || this.roomThemeId !== this.sim.decorTheme) {
         this._rebuildRoom();
       }
+      this._updateAtmosphere(dt);
+      this._updateParticles(dt);
       if (this.ready) {
         this._syncFacilities();
         this._syncStaff();

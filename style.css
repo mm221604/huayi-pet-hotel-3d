@@ -27,10 +27,11 @@ html, body {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 8px 14px;
-  background: linear-gradient(180deg, #fff8ec 0%, #f6e4c4 100%);
-  border-bottom: 3px solid #d4a373;
-  box-shadow: 0 3px 10px rgba(92, 61, 46, 0.12);
+  padding: 9px 16px;
+  background: linear-gradient(180deg, rgba(255, 251, 242, 0.96) 0%, rgba(248, 232, 204, 0.94) 100%);
+  backdrop-filter: blur(10px);
+  border-bottom: 3px solid #6b4226;
+  box-shadow: 0 4px 0 rgba(107, 66, 38, 0.16), 0 8px 18px rgba(92, 61, 46, 0.12);
   z-index: 10;
   flex-wrap: wrap;
 }
@@ -45,20 +46,22 @@ html, body {
 .shop-title {
   font-size: 17px;
   font-weight: 800;
-  color: #7c2d12;
+  color: #6b4226;
   background: #fef3c7;
-  padding: 5px 10px;
-  border-radius: 10px;
-  border: 2px solid #f59e0b;
+  padding: 5px 11px;
+  border-radius: 12px;
+  border: 2.5px solid #6b4226;
+  box-shadow: 0 3px 0 rgba(107, 66, 38, 0.22);
 }
 
 .stat-pill {
   background: #ffffff;
-  border: 2px solid #e2c799;
-  border-radius: 10px;
+  border: 2.5px solid #8c5a32;
+  border-radius: 12px;
   padding: 4px 10px;
   font-weight: 700;
   font-size: 14px;
+  box-shadow: 0 2px 0 rgba(107, 66, 38, 0.16);
 }
 
 .stat-pill.star {
@@ -79,10 +82,11 @@ html, body {
   display: flex;
   align-items: center;
   gap: 8px;
-  background: #fff;
+  background: #fffdf8;
   padding: 4px 12px;
   border-radius: 999px;
-  border: 2px solid #d4a373;
+  border: 2.5px solid #6b4226;
+  box-shadow: 0 2px 0 rgba(107, 66, 38, 0.18);
   font-weight: 700;
   font-size: 14px;
   flex-wrap: wrap;
@@ -118,56 +122,63 @@ button {
   font-family: inherit;
   font-weight: 700;
   border: none;
-  border-radius: 10px;
-  transition: transform 0.08s ease, filter 0.15s ease;
+  border-radius: 11px;
+  transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.15s ease;
 }
 
+button:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.03); }
 button:active:not(:disabled) { transform: scale(0.96); }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .btn-primary {
-  background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
+  background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
   color: #fff;
-  padding: 8px 15px;
+  border: 2px solid #14532d;
+  padding: 7px 14px;
   font-size: 14px;
-  box-shadow: 0 2px 0 #15803d;
+  box-shadow: 0 3px 0 #14532d;
 }
 
 .btn-secondary {
-  background: #fff;
+  background: #fffdf8;
   color: #5c3d2e;
-  border: 2px solid #d4a373;
-  padding: 7px 12px;
+  border: 2px solid #6b4226;
+  padding: 6px 12px;
   font-size: 13px;
+  box-shadow: 0 3px 0 rgba(107, 66, 38, 0.25);
 }
 
 .btn-danger {
   background: #fee2e2;
-  color: #b91c1c;
-  border: 2px solid #fca5a5;
-  padding: 7px 12px;
+  color: #991b1b;
+  border: 2px solid #991b1b;
+  padding: 6px 12px;
   font-size: 13px;
+  box-shadow: 0 3px 0 rgba(153, 27, 27, 0.24);
 }
 
 .btn-expand {
-  background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+  background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
   color: #fff;
-  padding: 6px 12px;
+  border: 2px solid #78350f;
+  padding: 5px 12px;
   font-size: 13px;
+  box-shadow: 0 3px 0 #78350f;
 }
 
 .speed-group { display: flex; gap: 5px; }
 .speed-btn {
-  background: #fff;
+  background: #fffdf8;
   color: #5c3d2e;
-  border: 2px solid #d4a373;
-  padding: 6px 10px;
+  border: 2px solid #6b4226;
+  padding: 5px 10px;
   font-size: 13px;
+  box-shadow: 0 2px 0 rgba(107, 66, 38, 0.22);
 }
 .speed-btn.active {
   background: #f59e0b;
   color: #fff;
-  border-color: #d97706;
+  border-color: #6b4226;
 }
 
 .stage-wrap {
@@ -191,30 +202,34 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .hint-badge {
   position: absolute;
-  top: 10px;
-  left: 12px;
-  background: rgba(255, 250, 240, 0.92);
-  border: 1.5px solid #d4a373;
-  padding: 5px 10px;
-  border-radius: 10px;
+  top: 12px;
+  left: 14px;
+  background: rgba(255, 252, 245, 0.92);
+  backdrop-filter: blur(8px);
+  border: 2.5px solid #6b4226;
+  padding: 6px 12px;
+  border-radius: 14px;
   font-size: 12px;
-  color: #6b4423;
+  font-weight: 700;
+  color: #5c3d2e;
+  box-shadow: 0 3px 0 rgba(107, 66, 38, 0.22);
   pointer-events: none;
   max-width: 44vw;
 }
 
 .view-switcher {
   position: absolute;
-  top: 10px;
-  right: 12px;
+  top: 12px;
+  right: 14px;
   display: flex;
   align-items: center;
   gap: 5px;
-  background: rgba(255, 250, 240, 0.94);
-  border: 2px solid #d4a373;
-  padding: 4px 7px;
-  border-radius: 12px;
-  box-shadow: 0 4px 12px rgba(63, 39, 24, 0.14);
+  background: rgba(255, 252, 245, 0.94);
+  backdrop-filter: blur(8px);
+  border: 2.5px solid #6b4226;
+  padding: 5px 8px;
+  border-radius: 14px;
+  box-shadow: 0 3px 0 rgba(107, 66, 38, 0.24);
   z-index: 12;
   flex-wrap: wrap;
 }
@@ -222,16 +237,17 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .mode-btn {
   background: #fff;
   color: #5c3d2e;
-  border: 1.5px solid #e2c799;
-  padding: 5px 9px;
+  border: 2px solid #8c5a32;
+  padding: 4px 9px;
   font-size: 12px;
-  border-radius: 8px;
+  border-radius: 9px;
+  box-shadow: 0 2px 0 rgba(107, 66, 38, 0.16);
 }
 
 .mode-btn.active {
   background: #f59e0b;
   color: #fff;
-  border-color: #d97706;
+  border-color: #6b4226;
 }
 
 @media (max-width: 820px) {
@@ -243,29 +259,33 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 8px 12px;
-  background: #fff8ec;
-  border-top: 3px solid #d4a373;
+  padding: 9px 14px;
+  background: linear-gradient(180deg, rgba(255, 250, 240, 0.96) 0%, rgba(249, 236, 212, 0.96) 100%);
+  backdrop-filter: blur(10px);
+  border-top: 3px solid #6b4226;
+  box-shadow: 0 -4px 14px rgba(92, 61, 46, 0.12);
   z-index: 10;
   flex-wrap: wrap;
 }
 
 .build-drawer {
   position: absolute;
-  bottom: 12px;
+  bottom: 14px;
   left: 50%;
   transform: translateX(-50%);
-  background: #fffaf0;
-  border: 3px solid #d4a373;
-  border-radius: 16px;
-  padding: 10px 14px;
-  box-shadow: 0 10px 25px rgba(63, 39, 24, 0.25);
+  background: rgba(255, 252, 245, 0.96);
+  backdrop-filter: blur(12px);
+  border: 3px solid #6b4226;
+  border-radius: 20px;
+  padding: 12px 15px;
+  box-shadow: 0 5px 0 rgba(107, 66, 38, 0.25), 0 14px 30px rgba(63, 39, 24, 0.2);
   display: flex;
   flex-direction: column;
   gap: 8px;
   z-index: 15;
   max-width: 95vw;
   width: 780px;
+  animation: popIn 0.18s ease-out;
 }
 
 .build-tabs {
@@ -335,11 +355,11 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
   right: 16px;
   bottom: 16px;
   width: 280px;
-  background: #fffaf0;
-  border: 3px solid #d4a373;
-  border-radius: 14px;
+  background: #fffdf8;
+  border: 3px solid #6b4226;
+  border-radius: 16px;
   padding: 13px;
-  box-shadow: 0 8px 22px rgba(63, 39, 24, 0.22);
+  box-shadow: 0 5px 0 rgba(107, 66, 38, 0.24), 0 10px 22px rgba(63, 39, 24, 0.18);
   z-index: 16;
 }
 
@@ -396,9 +416,10 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn-upgrade {
   background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
   color: #fff;
-  padding: 7px 12px;
+  border: 2px solid #78350f;
+  padding: 6px 12px;
   font-size: 13px;
-  box-shadow: 0 2px 0 #92400e;
+  box-shadow: 0 3px 0 #78350f;
 }
 
 .claim-badge {
@@ -452,7 +473,8 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .modal-backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(45, 26, 12, 0.58);
+  background: rgba(38, 22, 10, 0.52);
+  backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -465,12 +487,18 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
   max-height: 88vh;
   display: flex;
   flex-direction: column;
-  background: #fffaf0;
-  border: 4px solid #d4a373;
-  border-radius: 18px;
+  background: linear-gradient(180deg, #fffdf8 0%, #fff6e6 100%);
+  border: 4px solid #6b4226;
+  border-radius: 22px;
   padding: 20px;
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 7px 0 rgba(107, 66, 38, 0.28), 0 22px 48px rgba(0, 0, 0, 0.3);
   overflow-y: auto;
+  animation: popIn 0.18s ease-out;
+}
+
+@keyframes popIn {
+  from { opacity: 0; transform: scale(0.96) translateY(6px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
 }
 
 .modal-card.wide { width: 660px; }
