@@ -1,10 +1,43 @@
 (function (global) {
   const PetShop = (global.PetShop = global.PetShop || {});
 
+  const BGM_PATHS = {
+    prep: './assets/audio/bgm_pet_hotel.mp3',
+    open: './assets/audio/bgm_pet_open.mp3'
+  };
+
   class SoundManager {
     constructor() {
       this.muted = false;
       this.ctx = null;
+
+      this.bgmMuted = false;
+      try {
+        this.bgmMuted = global.localStorage.getItem('huayi_pet_bgm_muted') === '1';
+      } catch (e) {
+        this.bgmMuted = false;
+      }
+      this.bgmAudio = null;
+      this.bgmKey = 'prep';
+      this._loadedKey = null;
+      this.bgmVolume = 0.34;
+      this._unlockBound = false;
+      this._bindUnlock();
+    }
+
+    _bindUnlock() {
+      if (this._unlockBound) return;
+      this._unlockBound = true;
+      const unlock = () => {
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        if (this.bgmAudio && !this.muted && !this.bgmMuted && this.bgmAudio.paused) {
+          this.bgmAudio.play().catch(() => {});
+        }
+      };
+      global.addEventListener('pointerdown', unlock, { passive: true });
+      global.addEventListener('keydown', unlock, { passive: true });
     }
 
     _ensureCtx() {
@@ -19,8 +52,55 @@
       return this.ctx;
     }
 
+    _ensureBgm() {
+      if (!this.bgmAudio) {
+        this.bgmAudio = new Audio();
+        this.bgmAudio.loop = true;
+        this.bgmAudio.preload = 'auto';
+        this.bgmAudio.volume = this.bgmVolume;
+      }
+      return this.bgmAudio;
+    }
+
+    playBgm(key = 'prep') {
+      const targetKey = BGM_PATHS[key] ? key : 'prep';
+      this.bgmKey = targetKey;
+      const el = this._ensureBgm();
+      if (this._loadedKey !== targetKey) {
+        this._loadedKey = targetKey;
+        el.src = BGM_PATHS[targetKey];
+      }
+      if (this.muted || this.bgmMuted) {
+        el.pause();
+        return;
+      }
+      if (el.paused) {
+        el.play().catch(() => {});
+      }
+    }
+
+    toggleBgm() {
+      this.bgmMuted = !this.bgmMuted;
+      try {
+        global.localStorage.setItem('huayi_pet_bgm_muted', this.bgmMuted ? '1' : '0');
+      } catch (e) {
+        // ignore storage errors
+      }
+      if (this.bgmAudio) {
+        if (this.bgmMuted || this.muted) this.bgmAudio.pause();
+        else this.bgmAudio.play().catch(() => {});
+      } else if (!this.bgmMuted && !this.muted) {
+        this.playBgm(this.bgmKey);
+      }
+      return this.bgmMuted;
+    }
+
     toggleMute() {
       this.muted = !this.muted;
+      if (this.bgmAudio) {
+        if (this.muted || this.bgmMuted) this.bgmAudio.pause();
+        else this.bgmAudio.play().catch(() => {});
+      }
       return this.muted;
     }
 

@@ -36,7 +36,8 @@ const state = {
   mode: 'lobby', // lobby | countdown | racing | finished
   countdown: 0,
   lastBeepStep: 4,
-  raceTime: 0
+  raceTime: 0,
+  finalLapTriggered: false
 };
 
 let assets = null;
@@ -99,16 +100,20 @@ function rebuildPreviewOrRace(enterRace = false) {
   );
 
   state.raceTime = 0;
+  state.finalLapTriggered = false;
+  audio.setFinalLap(false);
   hud.hideFinishModal();
   if (enterRace) {
     hud.setLobbyVisible(false);
     state.mode = 'countdown';
     state.countdown = 3.2;
     state.lastBeepStep = 4;
+    audio.setBgm(state.trackId);
   } else {
     refreshLobby();
     hud.setLobbyVisible(true);
     state.mode = 'lobby';
+    audio.setBgm('lobby');
   }
 }
 
@@ -184,6 +189,23 @@ if (n2oSlots) {
     }
   });
 }
+const bgmBtn = document.getElementById('btn-bgm-toggle');
+const lobbyBgmBtn = document.getElementById('btn-lobby-bgm');
+function syncBgmButtons() {
+  const label = audio.bgmEnabled ? '🎵 音樂開' : '🔇 音樂關';
+  if (bgmBtn) bgmBtn.textContent = label;
+  if (lobbyBgmBtn) lobbyBgmBtn.textContent = label;
+}
+syncBgmButtons();
+[bgmBtn, lobbyBgmBtn].forEach((btn) => {
+  if (!btn) return;
+  btn.addEventListener('click', (e) => {
+    e.currentTarget.blur();
+    audio.toggleBgm();
+    syncBgmButtons();
+  });
+});
+
 const soundBtn = document.getElementById('btn-sound-toggle');
 if (soundBtn) {
   soundBtn.addEventListener('click', (e) => {
@@ -247,10 +269,18 @@ function tick(now) {
     kartMgr.update(dt, true, state.raceTime, getInput(), (m) => hud.showToast(m));
     if (itemMgr) itemMgr.update(dt, kartMgr.karts, (m) => hud.showToast(m));
 
+    if (kartMgr.playerKart && !state.finalLapTriggered && kartMgr.playerKart.lap >= currentTrack.trackDef.totalLaps) {
+      state.finalLapTriggered = true;
+      audio.setFinalLap(true);
+      hud.showCallout('🔥 FINAL LAP!!', '#fbbf24');
+    }
+
     if (kartMgr.playerKart && kartMgr.playerKart.finished) {
       state.mode = 'finished';
       const pk = kartMgr.playerKart;
       const rewardInfo = recordRaceResult(state.trackId, pk.rank, pk.finishTime, pk.coins);
+      audio.setFinalLap(false);
+      audio.setBgm('results');
       audio.playFinish(pk.rank);
       hud.showCallout('🏆 FINISH!!', '#fde047');
       if (effects) effects.spawnConfetti(pk.x, pk.y + 1.2, pk.z, 84);
@@ -260,6 +290,11 @@ function tick(now) {
 
   if (kartMgr && kartMgr.playerKart) {
     const pk = kartMgr.playerKart;
+    audio.updateEngine(
+      Math.abs(pk.speed) / (pk.racer.maxSpeed || 40),
+      pk.boostTimer > 0 || pk.nitroTimer > 0,
+      state.mode === 'racing' && !pk.finished
+    );
     if (state.mode === 'lobby') {
       const a = now * 0.0004;
       camera.position.set(pk.x + Math.sin(a) * 14, 7.5, pk.z + Math.cos(a) * 14);

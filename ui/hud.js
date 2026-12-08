@@ -36,6 +36,7 @@
       this.btnSpeed0 = document.getElementById('btn-speed-0');
       this.btnSpeed1 = document.getElementById('btn-speed-1');
       this.btnSpeed2 = document.getElementById('btn-speed-2');
+      this.btnBgm = document.getElementById('btn-bgm');
       this.btnSound = document.getElementById('btn-sound');
 
       this.btnToggleBuild = document.getElementById('btn-toggle-build');
@@ -119,6 +120,15 @@
       this.btnSpeed0.addEventListener('click', () => this.sim.setSpeed(0));
       this.btnSpeed1.addEventListener('click', () => this.sim.setSpeed(1));
       this.btnSpeed2.addEventListener('click', () => this.sim.setSpeed(2));
+
+      if (this.btnBgm) {
+        this.btnBgm.textContent = PetShop.Sound.bgmMuted ? '🔕' : '🎵';
+        this.btnBgm.addEventListener('click', () => {
+          const muted = PetShop.Sound.toggleBgm();
+          this.btnBgm.textContent = muted ? '🔕' : '🎵';
+          this.showToast(muted ? '已關閉背景音樂' : '已開啟背景音樂', 'info');
+        });
+      }
 
       this.btnSound.addEventListener('click', () => {
         const muted = PetShop.Sound.toggleMute();
@@ -1336,6 +1346,10 @@
       this.btnSpeed0.classList.toggle('active', this.sim.speed === 0);
       this.btnSpeed1.classList.toggle('active', this.sim.speed === 1);
       this.btnSpeed2.classList.toggle('active', this.sim.speed === 2);
+
+      if (PetShop.Sound && PetShop.Sound.playBgm) {
+        PetShop.Sound.playBgm(this.sim.phase === 'OPEN' ? 'open' : 'prep');
+      }
 
       this._updateInspector();
       this._updateSummaryModal();

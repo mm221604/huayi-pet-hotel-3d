@@ -1,7 +1,46 @@
+const RACING_BGM_PATHS = {
+  lobby: './racing/assets/audio/bgm_lobby.mp3',
+  park: './racing/assets/audio/bgm_park.mp3',
+  sakura: './racing/assets/audio/bgm_sakura.mp3',
+  volcano: './racing/assets/audio/bgm_volcano.mp3',
+  ice: './racing/assets/audio/bgm_ice.mp3',
+  results: './racing/assets/audio/bgm_results.mp3'
+};
+
 export class RacingAudio {
   constructor() {
     this.ctx = null;
     this.enabled = true;
+
+    this.bgmEnabled = true;
+    try {
+      const saved = window.localStorage.getItem('huayi_racing_bgm_on');
+      if (saved === '0') this.bgmEnabled = false;
+    } catch (e) {
+      this.bgmEnabled = true;
+    }
+
+    this.bgmAudio = null;
+    this.bgmKey = 'lobby';
+    this._loadedBgmKey = null;
+    this._finalLap = false;
+    this._engineOsc = null;
+    this._engineGain = null;
+    this._engineFilter = null;
+    this._bindUnlock();
+  }
+
+  _bindUnlock() {
+    const unlock = () => {
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+      if (this.bgmAudio && this.bgmEnabled && this.bgmAudio.paused) {
+        this.bgmAudio.play().catch(() => {});
+      }
+    };
+    window.addEventListener('pointerdown', unlock, { passive: true });
+    window.addEventListener('keydown', unlock, { passive: true });
   }
 
   _ensureCtx() {
@@ -21,9 +60,101 @@ export class RacingAudio {
     }
   }
 
+  _ensureBgm() {
+    if (!this.bgmAudio) {
+      this.bgmAudio = new Audio();
+      this.bgmAudio.loop = true;
+      this.bgmAudio.preload = 'auto';
+      this.bgmAudio.volume = 0.36;
+    }
+    return this.bgmAudio;
+  }
+
+  setBgm(key = 'lobby') {
+    const targetKey = RACING_BGM_PATHS[key] ? key : 'lobby';
+    this.bgmKey = targetKey;
+    const el = this._ensureBgm();
+    if (this._loadedBgmKey !== targetKey) {
+      this._loadedBgmKey = targetKey;
+      el.src = RACING_BGM_PATHS[targetKey];
+    }
+    el.playbackRate = this._finalLap ? 1.12 : 1.0;
+    if (!this.bgmEnabled) {
+      el.pause();
+      return;
+    }
+    if (el.paused) {
+      el.play().catch(() => {});
+    }
+  }
+
+  setFinalLap(isFinal) {
+    this._finalLap = !!isFinal;
+    if (this.bgmAudio) {
+      this.bgmAudio.playbackRate = this._finalLap ? 1.12 : 1.0;
+    }
+  }
+
+  toggleBgm() {
+    this.bgmEnabled = !this.bgmEnabled;
+    try {
+      window.localStorage.setItem('huayi_racing_bgm_on', this.bgmEnabled ? '1' : '0');
+    } catch (e) {
+      // ignore storage failure
+    }
+    if (this.bgmAudio) {
+      if (this.bgmEnabled) this.bgmAudio.play().catch(() => {});
+      else this.bgmAudio.pause();
+    } else if (this.bgmEnabled) {
+      this.setBgm(this.bgmKey);
+    }
+    return this.bgmEnabled;
+  }
+
   toggle() {
     this.enabled = !this.enabled;
+    if (!this.enabled && this._engineGain && this.ctx) {
+      this._engineGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.05);
+    }
     return this.enabled;
+  }
+
+  updateEngine(speedRatio = 0, boosting = false, active = false) {
+    if (!this.enabled || !active || !this.ctx || this.ctx.state !== 'running') {
+      if (this._engineGain && this.ctx) {
+        this._engineGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.06);
+      }
+      return;
+    }
+    try {
+      if (!this._engineOsc) {
+        const osc = this.ctx.createOscillator();
+        const filter = this.ctx.createBiquadFilter();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.value = 68;
+        filter.type = 'lowpass';
+        filter.frequency.value = 320;
+        gain.gain.value = 0.0001;
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        this._engineOsc = osc;
+        this._engineFilter = filter;
+        this._engineGain = gain;
+      }
+      const r = Math.max(0, Math.min(1.4, speedRatio));
+      const freq = 66 + r * 95 + (boosting ? 34 : 0);
+      const cut = 260 + r * 300 + (boosting ? 220 : 0);
+      const vol = 0.012 + Math.min(1, r) * 0.016 + (boosting ? 0.006 : 0);
+      const now = this.ctx.currentTime;
+      this._engineOsc.frequency.setTargetAtTime(freq, now, 0.06);
+      this._engineFilter.frequency.setTargetAtTime(cut, now, 0.08);
+      this._engineGain.gain.setTargetAtTime(vol, now, 0.06);
+    } catch (e) {
+      // ignore engine synth failures
+    }
   }
 
   _tone(freq, dur, type = 'triangle', gainVal = 0.14, freqEnd = null, delay = 0) {
