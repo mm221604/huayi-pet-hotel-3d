@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>華醫寵物旅館店 — 3D 經營模擬遊戲</title>
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <header class="top-bar">
+      <div class="brand-group">
+        <a href="./index.html" class="home-link" title="回到華醫小遊戲首頁">🏠 華醫小遊戲</a>
+        <div class="shop-title">🐾 華醫寵物旅館店</div>
+        <div id="hud-star" class="stat-pill star">★1 街角小店</div>
+        <button id="hud-rating" class="stat-pill rating" title="點擊開啟夢幻經營中心">🏆 評鑑 B (70)</button>
+        <div class="stat-pill money">💰 <span id="hud-money">$5,000</span></div>
+        <div class="stat-pill rep">⭐ 口碑 <span id="hud-rep">10</span></div>
+      </div>
+
+      <div class="time-group">
+        <span id="hud-day">第 1 天</span>
+        <span id="hud-time">09:00</span>
+        <span id="hud-phase" class="phase-pill prep">開店準備中</span>
+        <span id="hud-event" class="event-pill" title="今日天氣與活動">☀️ 晴朗好天氣</span>
+      </div>
+
+      <div class="control-group">
+        <button id="btn-start-day" class="btn-primary">▶ 開始營業</button>
+        <div id="speed-group" class="speed-group hidden">
+          <button id="btn-speed-0" class="speed-btn">⏸</button>
+          <button id="btn-speed-1" class="speed-btn active">1x</button>
+          <button id="btn-speed-2" class="speed-btn">2x</button>
+        </div>
+        <button id="btn-sound" class="btn-secondary" title="切換音效">🔊</button>
+      </div>
+    </header>
+
+    <main class="stage-wrap">
+      <canvas id="game-canvas-3d"></canvas>
+      <div id="hint-badge" class="hint-badge">
+        💡 左鍵拖曳旋轉、滾輪縮放；點擊員工指派站位，點擊貨架補貨或地板清掃
+      </div>
+
+      <div class="view-switcher">
+        <button id="btn-reset-cam" class="mode-btn" title="回到預設斜角視角">🎯 重置視角</button>
+      </div>
+
+      <div id="build-drawer" class="build-drawer hidden">
+        <div class="build-tabs">
+          <button class="build-tab active" data-cat="retail">🛍 賣場貨架</button>
+          <button class="build-tab" data-cat="ops">⚙ 營運與裝飾</button>
+          <button class="build-tab" data-cat="service">🛁 美容與旅館 (3★)</button>
+          <button id="btn-expand-shop" class="btn-expand hidden">✨ 擴建店面</button>
+        </div>
+        <div id="build-palette" class="build-palette"></div>
+        <div class="build-actions">
+          <button id="btn-rotate" class="btn-secondary">🔄 旋轉方向</button>
+          <button id="btn-cancel-build" class="btn-secondary">❌ 結束擺設</button>
+        </div>
+      </div>
+
+      <div id="inspector-card" class="inspector-card hidden">
+        <div class="insp-head">
+          <h3 id="insp-title">貨架名稱</h3>
+          <span id="insp-level" class="lvl-pill">Lv.1</span>
+          <button id="btn-insp-close" class="btn-close">✕</button>
+        </div>
+        <p id="insp-desc" class="insp-desc"></p>
+        <div id="insp-prod-wrap" class="insp-prod-wrap hidden">
+          <label for="insp-prod-select">陳列商品：</label>
+          <select id="insp-prod-select"></select>
+        </div>
+        <div id="insp-stock" class="insp-stock"></div>
+        <div class="insp-btns">
+          <button id="btn-insp-repair" class="btn-danger hidden">🔧 立即維修 ($80)</button>
+          <button id="btn-insp-restock" class="btn-primary">補滿此貨架</button>
+          <button id="btn-insp-upgrade" class="btn-upgrade">⚡ 強化升級</button>
+          <button id="btn-insp-move" class="btn-secondary">移動位置</button>
+          <button id="btn-insp-sell" class="btn-danger">賣出設施</button>
+        </div>
+      </div>
+    </main>
+
+    <footer class="bottom-bar">
+      <button id="btn-toggle-build" class="btn-secondary">🛠 裝潢擺設</button>
+      <button id="btn-open-stock" class="btn-secondary">📦 進貨定價</button>
+      <button id="btn-open-staff" class="btn-secondary">👥 員工管理 (<span id="hud-staff-count">0</span>)</button>
+      <button id="btn-open-mascot" class="btn-secondary">🐾 看板店寵</button>
+      <button id="btn-open-quests" class="btn-secondary">📋 任務圖鑑 <span id="hud-claim-badge" class="claim-badge hidden">0</span></button>
+      <button id="btn-open-bistro" class="btn-upgrade">🏨 經營中心</button>
+      <button id="btn-open-report" class="btn-secondary">📊 報表</button>
+      <button id="btn-restock-all" class="btn-primary">⚡ 一鍵補貨</button>
+      <button id="btn-reset-game" class="btn-danger">🔄 重置</button>
+    </footer>
+
+    <!-- 每日打烊結算 -->
+    <div id="summary-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <h2 id="summary-day">今日營業結算報表</h2>
+        <div id="summary-body"></div>
+        <div class="modal-actions">
+          <button id="btn-next-day" class="btn-primary">準備明天營業 ▶</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 進貨與定價視窗 -->
+    <div id="stock-modal" class="modal-backdrop hidden">
+      <div class="modal-card wide">
+        <div class="modal-head">
+          <h2>📦 倉庫批發進貨與售價調整</h2>
+          <button id="btn-close-stock" class="btn-close">✕</button>
+        </div>
+        <p class="modal-sub">先叫貨進倉庫（單筆滿 $1,000 免 $80 運費），營業中店員或你點擊補貨會優先免費從倉庫搬！</p>
+        <div id="stock-list" class="modal-scroll"></div>
+        <div class="wholesale-bar">
+          <span id="wholesale-summary">尚未選擇進貨數量</span>
+          <button id="btn-buy-wholesale" class="btn-primary">結帳叫貨進倉庫</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 員工管理視窗 -->
+    <div id="staff-modal" class="modal-backdrop hidden">
+      <div class="modal-card wide">
+        <div class="modal-head">
+          <h2>👥 員工招募與管理</h2>
+          <button id="btn-close-staff" class="btn-close">✕</button>
+        </div>
+        <div id="staff-cap-info" class="modal-sub"></div>
+        <h3>目前已聘請員工</h3>
+        <div id="hired-staff-list" class="staff-grid"></div>
+        <h3>招募新夥伴</h3>
+        <div id="hire-staff-list" class="staff-grid"></div>
+      </div>
+    </div>
+
+    <!-- 營業與星等進度報表 -->
+    <div id="report-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2>📊 店鋪經營報表與星等進度</h2>
+          <button id="btn-close-report" class="btn-close">✕</button>
+        </div>
+        <div id="report-body"></div>
+      </div>
+    </div>
+
+    <!-- 看板店寵養成視窗 -->
+    <div id="mascot-modal" class="modal-backdrop hidden">
+      <div class="modal-card wide">
+        <div class="modal-head">
+          <h2>🐾 看板店寵養成屋</h2>
+          <button id="btn-close-mascot" class="btn-close">✕</button>
+        </div>
+        <div id="mascot-body"></div>
+      </div>
+    </div>
+
+    <!-- 每日任務與毛孩圖鑑視窗 -->
+    <div id="quest-modal" class="modal-backdrop hidden">
+      <div class="modal-card wide">
+        <div class="modal-head">
+          <h2>📋 每日任務與毛孩圖鑑</h2>
+          <button id="btn-close-quests" class="btn-close">✕</button>
+        </div>
+        <div class="build-tabs" style="margin-bottom:10px;">
+          <button id="tab-daily-quests" class="build-tab active">🎯 今日任務</button>
+          <button id="tab-encyclopedia" class="build-tab">📖 毛孩與常客圖鑑</button>
+        </div>
+        <div id="quest-modal-body" class="modal-scroll"></div>
+      </div>
+    </div>
+
+    <!-- 夢幻經營中心視窗（評鑑・裝潢空調・宣傳商圈） -->
+    <div id="bistro-modal" class="modal-backdrop hidden">
+      <div class="modal-card wide">
+        <div class="modal-head">
+          <h2>🏨 夢幻經營中心</h2>
+          <button id="btn-close-bistro" class="btn-close">✕</button>
+        </div>
+        <div class="build-tabs" style="margin-bottom:10px;">
+          <button class="bistro-tab active" data-btab="ratings">🏆 四大評鑑</button>
+          <button class="bistro-tab" data-btab="ambiance">🎨 裝潢與空調</button>
+          <button class="bistro-tab" data-btab="promo">📣 宣傳與商圈</button>
+        </div>
+        <div id="bistro-modal-body" class="modal-scroll"></div>
+      </div>
+    </div>
+
+    <div id="toast-box" class="toast-box"></div>
+  </div>
+
+  <script src="assets/3d/models_inline.js"></script>
+  <script src="data/config.js"></script>
+  <script src="core/audio.js"></script>
+  <script src="core/storage.js"></script>
+  <script src="core/grid.js"></script>
+  <script src="core/pathfinding.js"></script>
+  <script src="core/simulation.js"></script>
+  <script src="renderer-3d/threeRenderer.js"></script>
+  <script src="ui/hud.js"></script>
+  <script src="main.js"></script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    window.PetShop = window.PetShop || {};
+    window.PetShop.THREE_LIB = { THREE, OrbitControls, GLTFLoader };
+    window.dispatchEvent(new Event('petshop-three-ready'));
+  </script>
+</body>
+</html>

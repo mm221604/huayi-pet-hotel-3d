@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>華醫貓狗賽車 — 3D 動森卡通競速</title>
+  <link rel="stylesheet" href="racing/css/racing.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="race-app">
+    <canvas id="race-canvas"></canvas>
+    <div id="speed-lines" class="speed-lines"></div>
+    <div id="race-callout" class="race-callout"></div>
+
+    <div id="race-hud-tl" class="hud-tl hidden">
+      <a href="./index.html" class="storybook-pill btn-ui">🏠 華醫小遊戲</a>
+      <button id="btn-back-lobby" type="button" class="storybook-pill btn-ui">🔄 更換車手／賽道</button>
+      <button id="btn-sound-toggle" type="button" class="storybook-pill btn-ui">🔊 音效開</button>
+      <div id="hud-rank" class="storybook-pill rank-badge">🥇 1st</div>
+      <div id="hud-lap" class="storybook-pill lap-badge">LAP 1 / 3</div>
+      <div id="hud-timer" class="storybook-pill timer-badge">00:00.00</div>
+    </div>
+
+    <div id="race-hud-tc" class="hud-tc hidden">
+      <button id="hud-item-btn" type="button" class="storybook-pill item-slot">🐾 撞道具箱抽道具</button>
+    </div>
+
+    <div id="race-hud-bl" class="hud-bl hidden">
+      <canvas id="track-minimap" width="144" height="144"></canvas>
+    </div>
+
+    <div id="race-hud-bc" class="storybook-pill hud-bc hidden">
+      <div id="hud-n2o-slots" class="n2o-slots">
+        <button type="button" class="n2o-card" data-n2o="0">⚡ N2O</button>
+        <button type="button" class="n2o-card" data-n2o="1">⚡ N2O</button>
+      </div>
+      <div class="n2o-bar-wrap">
+        <span class="n2o-label">N2O 氣槽 [Q / Z]</span>
+        <div class="n2o-track"><div id="hud-n2o-fill" class="n2o-fill"></div></div>
+      </div>
+    </div>
+
+    <div id="race-hud-br" class="storybook-pill hud-br hidden">
+      <canvas id="speedo-canvas" width="166" height="128"></canvas>
+      <div class="br-meta">
+        <span id="hud-coins">🪙 0</span>
+        <span id="hud-drift-badge" class="drift-tag">準備甩尾</span>
+      </div>
+    </div>
+
+    <div id="race-countdown" class="countdown-banner hidden">3</div>
+    <div id="race-toast" class="race-toast"></div>
+
+    <!-- 賽前選車手／卡丁車車庫／賽道大廳 -->
+    <div id="race-lobby" class="lobby-backdrop">
+      <div class="lobby-card">
+        <div class="lobby-head">
+          <h1>🐾🏎️ 華醫貓狗賽車</h1>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <span id="lobby-wallet" class="storybook-pill wallet-pill">🪙 我的金幣：0</span>
+            <a href="./index.html" class="storybook-pill btn-ui">🏠 回華醫小遊戲</a>
+          </div>
+        </div>
+
+        <div class="sec-label">1. 選擇毛孩車手</div>
+        <div id="racer-grid" class="pick-grid"></div>
+
+        <div class="sec-label">2. 選擇卡丁車造型（撿金幣與拿名次可解鎖新車！）</div>
+        <div id="kart-grid" class="pick-grid"></div>
+
+        <div class="sec-label">3. 選擇比賽賽道（3 圈搶冠軍）</div>
+        <div id="track-grid" class="pick-grid"></div>
+
+        <div class="controls-tip">
+          💡 操作說明：<b>W A S D / 方向鍵</b> 加速轉向 ｜ 按住 <b>空白鍵</b> 甩尾集氣・集滿獲 N2O 卡 ｜ <b>Q / Z</b> 噴射 N2O 雙藍火 ｜ <b>E / Enter</b> 發射道具 ｜ <b>R</b> 回賽道
+        </div>
+        <button id="btn-start-race" type="button" class="btn-start-race" disabled>⏳ 載入 Blender 可愛卡丁車素材中...</button>
+      </div>
+    </div>
+
+    <!-- 完賽頒獎台 -->
+    <div id="finish-modal" class="lobby-backdrop hidden">
+      <div class="lobby-card" style="max-width: 540px;">
+        <h2 style="margin:0 0 8px; color:#5c3218;">🏆 比賽結束！頒獎結果</h2>
+        <div id="finish-standings" class="finish-list"></div>
+        <div id="finish-reward" class="reward-banner"></div>
+        <div class="finish-actions">
+          <button id="btn-retry-race" type="button" class="btn-start-race">🔄 再比一場</button>
+          <button id="btn-lobby-after" type="button" class="storybook-pill btn-ui">🎨 換車手／賽道</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="racing/js/main.js"></script>
+</body>
+</html>

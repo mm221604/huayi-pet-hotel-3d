@@ -43,6 +43,31 @@ html, body {
   flex-wrap: wrap;
 }
 
+.home-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #5c3d2e;
+  background: #fffdf8;
+  padding: 5px 10px;
+  border-radius: 12px;
+  border: 2.5px solid #6b4226;
+  box-shadow: 0 3px 0 rgba(107, 66, 38, 0.22);
+  text-decoration: none;
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+
+.home-link:hover {
+  transform: translateY(-1px);
+  background: #fef3c7;
+}
+
+.home-link:active {
+  transform: scale(0.96);
+}
+
 .shop-title {
   font-size: 17px;
   font-weight: 800;

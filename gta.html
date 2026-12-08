@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>華醫大冒險 GTA — 第一人稱 3D 開放城市（第一階段）</title>
+  <link rel="stylesheet" href="gta/css/gta.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="gta-app">
+    <canvas id="gta-canvas"></canvas>
+    <div class="crosshair" aria-hidden="true"></div>
+
+    <div class="hud-top-left">
+      <div class="top-nav-row">
+        <a href="./index.html" class="hub-btn">🏠 華醫小遊戲</a>
+        <button id="btn-toggle-view" type="button" class="hud-btn">👁️ 第一人稱 [V]</button>
+        <button id="btn-cycle-time" type="button" class="hud-btn">☀️ 10:30 (陽光白天)</button>
+        <div id="gta-district" class="district-pill">🌴 海濱棕櫚大道</div>
+      </div>
+      <div id="gta-lock-hint" class="lock-hint">🖱️ 點畫面可滑鼠轉頭（也可用 Q/E 轉向・F 上下車・V 換視角）</div>
+    </div>
+
+    <div class="hud-top-right">
+      <div id="gta-cash" class="cash-display">$500</div>
+      <div id="gta-stars" class="stars-row" title="通緝星等（第二階段啟用警匪追逐）">
+        <span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span>
+      </div>
+      <div class="stat-bars">
+        <div class="bar-row"><span>❤️</span><div class="bar-track"><div id="gta-hp-fill" class="bar-fill hp" style="width:100%"></div></div></div>
+        <div class="bar-row"><span>🛡️</span><div class="bar-track"><div id="gta-armor-fill" class="bar-fill armor" style="width:50%"></div></div></div>
+      </div>
+    </div>
+
+    <div class="hud-bottom-left">
+      <canvas id="radar-canvas" width="144" height="144"></canvas>
+      <div class="radar-legend">🔧 修車廠 ｜ 🏎️ 車行 ｜ 🏠 安全屋 ｜ 🚀 跳台</div>
+    </div>
+
+    <div id="drive-hud" class="hud-bottom-right hidden">
+      <div id="drive-car-name" class="drive-car-name">⚡ 霓虹毒蛇超跑</div>
+      <div class="drive-speed-row">
+        <span id="drive-speed">0</span>
+        <span class="drive-unit">km/h</span>
+        <span id="drive-drift-badge" class="drift-badge hidden">甩尾中</span>
+      </div>
+      <div class="nitro-wrap">
+        <span>NITRO</span>
+        <div class="nitro-track"><div id="drive-nitro-fill" class="nitro-fill" style="width:100%"></div></div>
+      </div>
+    </div>
+
+    <div id="gta-prompt" class="action-prompt hidden"></div>
+    <div id="gta-toast" class="gta-toast"></div>
+
+    <div id="gta-start-overlay" class="start-overlay">
+      <div class="start-card">
+        <span class="start-badge">第一階段試玩版</span>
+        <h1>華醫大冒險 GTA</h1>
+        <p class="start-sub">歡迎來到邁阿密海濱霓虹城！面前海濱大道就停著一台粉色超跑，走過去按 <b>F</b> 坐進駕駛座直接飆遍全城！</p>
+        <div class="controls-grid">
+          <div><b>WASD</b>：移動／油門倒車</div>
+          <div><b>滑鼠 / Q E</b>：轉動視角方向</div>
+          <div><b>F 鍵</b>：攔車上駕駛座／下車</div>
+          <div><b>V 鍵</b>：第一／第三人稱切換</div>
+          <div><b>Shift</b>：衝刺／氮氣加速</div>
+          <div><b>空白鍵</b>：跳躍／手煞車甩尾</div>
+        </div>
+        <button id="btn-enter-city" type="button" class="btn-enter-city" disabled>⏳ 載入 Blender 3D 素材中...</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="gta/js/main.js"></script>
+</body>
+</html>
