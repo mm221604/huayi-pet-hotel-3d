@@ -445,3 +445,11 @@ html, body {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }
+
+.cover-parkour {
+  background: url('parkour/assets/cover.jpg') center / cover;
+}
+
+.cover-fps {
+  background: #0a0f17 url('fps/assets/cover.jpg') center / cover;
+}

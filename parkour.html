@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+  <title>狗狗跑酷特攻｜華醫小遊戲</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><text y='52' font-size='52'>🐕</text></svg>" />
+  <link rel="stylesheet" href="parkour/css/parkour.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="view"></canvas>
+  <div id="cross" class="hidden" aria-hidden="true"></div>
+  <div id="hurt" aria-hidden="true"></div>
+
+  <div id="hud" class="hidden">
+    <div class="tl">
+      <div id="hearts"></div>
+      <div class="score"><b id="score">0</b><span id="dist">0 公尺</span></div>
+      <div id="combo" class="hidden"></div>
+    </div>
+    <div class="tr">
+      <span class="pill">🦴 <b id="bones">0</b></span>
+      <span class="pill" id="gun">砲塔 Lv.1</span>
+      <button id="btn-pause" type="button" class="pill" aria-label="暫停">⏸</button>
+    </div>
+    <div id="buffs"></div>
+    <div id="boss" class="hidden"><span>機甲貓王</span><div class="bar"><i id="boss-hp"></i></div></div>
+    <div id="hint" class="hidden" role="status"></div>
+    <div id="cue" class="hidden"></div>
+    <button id="bark" type="button" aria-label="超級汪叫"><span>📢</span><small>Q</small></button>
+  </div>
+  <div id="banner" class="hidden"></div>
+
+  <main id="menu" class="screen">
+    <a class="home" href="./index.html">🏠 華醫小遊戲</a>
+    <div class="title">
+      <h1>狗狗跑酷特攻</h1>
+      <p>背上砲塔，跑過整座城市的屋頂，把機械貓軍團打回家！</p>
+    </div>
+    <div class="dock">
+      <div class="stats"><span>🏆 最高分 <b id="m-best">0</b></span><span>📏 最遠 <b id="m-dist">0</b> 公尺</span><span>🦴 骨頭 <b id="m-bones">0</b></span></div>
+      <button id="btn-start" type="button" class="go" disabled>載入中 0%</button>
+      <div class="row"><button id="btn-shop" type="button">🔧 升級與造型</button><button id="btn-help" type="button">❔ 玩法</button><button id="btn-music" type="button"></button><button id="btn-sfx" type="button"></button></div>
+    </div>
+  </main>
+
+  <section id="shop" class="modal hidden" role="dialog" aria-label="升級與造型">
+    <div class="card"><header><h2>升級與造型</h2><span class="pill">🦴 <b id="s-bones">0</b></span><button type="button" data-close aria-label="關閉">✕</button></header>
+      <h3>裝備升級</h3><div id="ups" class="grid"></div><h3>狗狗造型</h3><div id="skins" class="grid"></div></div>
+  </section>
+
+  <section id="help" class="modal hidden" role="dialog" aria-label="玩法">
+    <div class="card"><header><h2>玩法</h2><button type="button" data-close aria-label="關閉">✕</button></header>
+      <table>
+        <tr><th>動作</th><th>電腦</th><th>手機</th></tr>
+        <tr><td>換跑道</td><td>A、D 或 ← →</td><td>左右滑</td></tr>
+        <tr><td>跳（空中可再跳一次）</td><td>空白鍵、W 或 ↑</td><td>往上滑</td></tr>
+        <tr><td>滑行</td><td>S 或 ↓</td><td>往下滑</td></tr>
+        <tr><td>射擊</td><td>自動瞄準；按住滑鼠左鍵自己瞄，射得更快</td><td>自動</td></tr>
+        <tr><td>超級汪叫（清場）</td><td>Q</td><td>右下角 📢</td></tr>
+        <tr><td>暫停</td><td>P 或 Esc</td><td>右上角 ⏸</td></tr>
+      </table>
+      <ul><li>藍色箭頭那一側起跳，可以貼著光牆跑過大斷崖。</li><li>紅色能量門要打爆核心才會開。</li><li>每 900 公尺會遇到機甲貓王：紅色跑道別站，低光束用跳的，高光束用滑的。</li></ul></div>
+  </section>
+
+  <section id="pause" class="modal hidden" role="dialog" aria-label="暫停">
+    <div class="card small"><h2>暫停中</h2><button id="btn-resume" type="button" class="go">繼續跑</button><div class="row"><button id="btn-quit" type="button">回主選單</button></div></div>
+  </section>
+
+  <section id="over" class="modal hidden" role="dialog" aria-label="結算">
+    <div class="card small"><h2 id="o-title">跑累了！</h2><div id="o-score">0</div><p id="o-new" class="hidden">🎉 新紀錄！</p><div id="o-stats"></div>
+      <button id="btn-again" type="button" class="go">再跑一次</button><div class="row"><button id="btn-menu" type="button">回主選單／升級</button></div></div>
+  </section>
+  <script type="module" src="parkour/js/main.js"></script>
+</body>
+</html>

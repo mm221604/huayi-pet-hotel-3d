@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>影犬行動：第一人稱狗狗射擊</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><text y='52' font-size='52'>🐕</text></svg>" />
+  <link rel="stylesheet" href="fps/css/fps.css?v=1" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="view"></canvas>
+
+  <div id="hud" class="hidden">
+    <div id="compass"><div id="compass-strip"></div><i></i></div>
+    <div id="objective"><small id="obj-stage"></small><b id="obj-text"></b><span id="obj-count"></span></div>
+    <div id="bossbar" class="hidden"><b>機甲貓王・零式</b><div><i id="boss-fill"></i></div></div>
+    <div id="cross"><i></i><i></i><i></i><i></i><em></em></div>
+    <div id="hitmark"><i></i><i></i><i></i><i></i></div>
+    <div id="damage-dirs"></div>
+    <div id="markers"></div>
+    <div id="feed"></div>
+    <div id="interact" class="hidden"><kbd>E</kbd><span id="interact-text"></span><div><i id="interact-fill"></i></div></div>
+    <div id="vitals">
+      <div class="row"><span class="ico">✚</span><div class="bar"><i id="hp-fill"></i></div><b id="hp-num">100</b></div>
+      <div class="skills">
+        <div class="skill" id="sk-scent"><kbd>Q</kbd><span>嗅覺</span><i></i></div>
+        <div class="skill" id="sk-pounce"><kbd>V</kbd><span>撲擊</span><i></i></div>
+        <div class="skill" id="sk-bone"><kbd>G</kbd><span>骨頭彈 <b id="bones">2</b></span></div>
+      </div>
+    </div>
+    <div id="ammo"><small id="gun-name"></small><div><b id="mag">32</b><span id="reserve">/ 192</span></div><em id="reload-tip"></em></div>
+    <div id="fps-meter"></div>
+  </div>
+
+  <div id="subtitle"></div>
+  <div id="title-card"><small></small><h2></h2></div>
+  <div id="bars"><i></i><i></i></div>
+  <button id="skip" class="hidden" type="button">按空白鍵跳過</button>
+
+  <section id="menu" class="screen">
+    <div class="panel">
+      <p class="eyebrow">HUAYI K9 SPECIAL UNIT</p>
+      <h1>影犬行動</h1>
+      <p class="lead">雨夜，機械貓軍團佔領七號港。你是一隻特勤柴犬。</p>
+      <h3>難度</h3>
+      <div id="diffs" class="opts"></div>
+      <h3>畫質</h3>
+      <div id="quals" class="opts small"></div>
+      <div class="sens"><label for="sens">滑鼠靈敏度</label><input id="sens" type="range" min="0.3" max="2.5" step="0.1" /><b id="sens-num"></b></div>
+      <button id="start" class="go" type="button" disabled>載入中 0%</button>
+      <div class="foot"><a href="./index.html">← 華醫小遊戲</a><button id="music" type="button"></button></div>
+    </div>
+    <dl class="keys">
+      <div><dt>W A S D</dt><dd>移動</dd></div><div><dt>滑鼠左鍵</dt><dd>開火</dd></div><div><dt>滑鼠右鍵</dt><dd>瞄準</dd></div>
+      <div><dt>Shift</dt><dd>衝刺</dd></div><div><dt>空白鍵</dt><dd>跳躍</dd></div><div><dt>R</dt><dd>換彈</dd></div>
+      <div><dt>1 / 2 / 滾輪</dt><dd>換武器</dd></div><div><dt>Q</dt><dd>嗅覺透視敵人</dd></div><div><dt>V</dt><dd>撲擊</dd></div>
+      <div><dt>G</dt><dd>丟骨頭彈</dd></div><div><dt>E</dt><dd>互動、補給</dd></div><div><dt>Esc</dt><dd>暫停</dd></div>
+    </dl>
+  </section>
+
+  <section id="pause" class="screen hidden">
+    <div class="panel narrow">
+      <h1>暫停</h1>
+      <button id="resume" class="go" type="button">繼續任務</button>
+      <button id="restart" class="ghost" type="button">從本章重來</button>
+      <button id="quit" class="ghost" type="button">回主選單</button>
+    </div>
+  </section>
+
+  <section id="result" class="screen hidden">
+    <div class="panel narrow">
+      <p class="eyebrow" id="res-eyebrow"></p>
+      <h1 id="res-title"></h1>
+      <div id="res-rank"></div>
+      <ul id="res-stats"></ul>
+      <button id="again" class="go" type="button"></button>
+      <button id="to-menu" class="ghost" type="button">回主選單</button>
+    </div>
+  </section>
+
+  <script type="module" src="fps/js/main.js?v=1"></script>
+</body>
+</html>

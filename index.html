@@ -17,7 +17,7 @@
     <header class="hub-hero">
       <div class="hero-badge">🎮 華醫遊樂場</div>
       <h1>華醫小遊戲</h1>
-      <p class="hero-sub">挑一張遊戲卡片出發吧！目前已有《華醫寵物旅館店》、《華醫貓狗賽車》、《華醫 3D 羽球公開賽》與全新微縮 3D《華醫毛孩王國塔防》等你挑戰！</p>
+      <p class="hero-sub">挑一張遊戲卡片出發吧！目前已有《華醫寵物旅館店》、《華醫貓狗賽車》、《華醫 3D 羽球公開賽》、《華醫毛孩王國塔防》、《狗狗跑酷特攻》與第一人稱射擊《影犬行動》等你挑戰！</p>
     </header>
 
     <section class="game-grid" aria-label="遊戲列表">
@@ -142,6 +142,46 @@
         </div>
       </article>
 
+      <!-- 卡片：狗狗跑酷特攻 -->
+      <article class="game-card playable">
+        <a href="./parkour.html" class="card-cover cover-parkour" aria-label="進入狗狗跑酷特攻">
+          <span class="card-badge badge-live">✨ 3D 新作</span>
+        </a>
+        <div class="card-body">
+          <div class="card-title-row">
+            <h2>🐕 狗狗跑酷特攻</h2>
+            <span id="parkour-save-badge" class="save-pill hidden"></span>
+          </div>
+          <div class="tag-row">
+            <span class="tag">屋頂跑酷</span>
+            <span class="tag">邊跑邊射擊</span>
+            <span class="tag">電腦手機都能玩</span>
+          </div>
+          <p class="card-desc">柴犬背上砲塔衝上屋頂！換跑道、跳躍、滑鏟、飛簷走壁，一路射倒機械貓軍團，集滿能量放「超級汪叫」，打敗機甲貓王！</p>
+          <a id="btn-play-parkour" href="./parkour.html" class="card-cta cta-play">▶ 開始奔跑</a>
+        </div>
+      </article>
+
+      <!-- 卡片：影犬行動 -->
+      <article class="game-card playable">
+        <a href="./fps.html" class="card-cover cover-fps" aria-label="進入影犬行動">
+          <span class="card-badge badge-live">✨ 電腦限定新作</span>
+        </a>
+        <div class="card-body">
+          <div class="card-title-row">
+            <h2>🎯 影犬行動</h2>
+            <span id="fps-save-badge" class="save-pill hidden"></span>
+          </div>
+          <div class="tag-row">
+            <span class="tag">第一人稱射擊</span>
+            <span class="tag">鍵盤＋滑鼠</span>
+            <span class="tag">三章＋魔王戰</span>
+          </div>
+          <p class="card-desc">雨夜，機械貓軍團佔領七號港！你就是特勤柴犬，用嗅覺看穿牆後的敵人、丟骨頭彈、飛身撲擊，一路打到機甲貓王面前。</p>
+          <a id="btn-play-fps" href="./fps.html" class="card-cta cta-play">▶ 開始任務</a>
+        </div>
+      </article>
+
       <!-- 卡片 5：華醫大冒險 GTA（待開發） -->
       <article class="game-card coming-soon">
         <div class="card-cover cover-gta">
@@ -255,6 +295,29 @@
               tdBadge.classList.remove('hidden');
             }
           }
+        }
+      } catch (e) {
+        // ignore
+      }
+
+      try {
+        var pkSave = JSON.parse(window.localStorage.getItem('huayi_parkour_save_v1') || 'null');
+        var pkBadge = document.getElementById('parkour-save-badge');
+        if (pkBadge && pkSave && pkSave.best > 0) {
+          pkBadge.textContent = '🏆 ' + Number(pkSave.best).toLocaleString() + '・🦴 ' + Number(pkSave.bones).toLocaleString();
+          pkBadge.classList.remove('hidden');
+        }
+      } catch (e) {
+        // ignore
+      }
+
+      try {
+        var kSave = JSON.parse(window.localStorage.getItem('huayi_k9_save_v1') || 'null');
+        var kBadge = document.getElementById('fps-save-badge');
+        if (kSave && kSave.wins > 0 && kBadge) {
+          var kBest = Object.keys(kSave.best || {}).map(function (k) { return kSave.best[k]; }).sort(function (a, b) { return b.score - a.score; })[0];
+          kBadge.textContent = '🎖️ 破關 ' + kSave.wins + ' 次' + (kBest ? '・最佳 ' + kBest.rank : '');
+          kBadge.classList.remove('hidden');
         }
       } catch (e) {
         // ignore
