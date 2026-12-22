@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>華醫 3D 羽球公開賽 — 寫實室內賽事</title>
+  <link rel="stylesheet" href="badminton/css/badminton.css?v=7" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="bm-app">
+    <canvas id="bm-canvas" tabindex="0"></canvas>
+    <div id="bm-speed-lines" class="bm-speed-lines"></div>
+    <div id="bm-callout" class="bm-callout"></div>
+    <div id="bm-serve-banner" class="bm-serve-banner hidden"></div>
+    <div id="bm-toast" class="bm-toast"></div>
+
+    <!-- 轉播風格頂部計分板＋控制列 -->
+    <div id="bm-hud-top" class="bm-hud-top hidden">
+      <div class="bm-nav-pills">
+        <a href="./index.html" class="glass-btn">🏠 華醫小遊戲</a>
+        <button id="btn-bm-lobby" type="button" class="glass-btn">⚙️ 更換場館／選手</button>
+        <button id="btn-bm-bgm" type="button" class="glass-btn">🔇 音樂關</button>
+        <button id="btn-bm-sfx" type="button" class="glass-btn">🔊 音效開</button>
+      </div>
+
+      <div class="tv-scoreboard">
+        <div class="sb-row">
+          <span id="sb-p-serve" class="serve-dot on"></span>
+          <span id="sb-p-name" class="sb-name">林承宇</span>
+          <span id="sb-p-score" class="sb-pts">0</span>
+        </div>
+        <div class="sb-row ai">
+          <span id="sb-a-serve" class="serve-dot"></span>
+          <span id="sb-a-name" class="sb-name">戴紫晴</span>
+          <span id="sb-a-score" class="sb-pts">0</span>
+        </div>
+        <div id="sb-target" class="sb-meta">11 分賽</div>
+      </div>
+
+      <div id="bm-radar" class="bm-radar">
+        <span class="radar-label">SHOT SPEED</span>
+        <span id="bm-radar-speed" class="radar-val">0 km/h</span>
+      </div>
+    </div>
+
+    <!-- 底部重殺能量條與操作提示 -->
+    <div id="bm-hud-bottom" class="bm-hud-bottom hidden">
+      <div class="smash-bar-box">
+        <span class="smash-label">⚡ 起跳重殺能量 [空白鍵]</span>
+        <div class="smash-track"><div id="bm-smash-fill" class="smash-fill"></div></div>
+      </div>
+      <div class="bm-mini-help">
+        <b>WASD／方向鍵</b> 跑位兼微調 ｜
+        <span class="bm-key-pill" data-key-pill="clear">J／Q／左鍵 高遠</span>
+        <span class="bm-key-pill" data-key-pill="drop">K／E／右鍵 小球</span>
+        <span class="bm-key-pill" data-key-pill="smash">空白鍵／L 重殺</span>
+      </div>
+    </div>
+
+    <!-- 賽前設定大廳 -->
+    <div id="bm-lobby" class="lobby-backdrop">
+      <div class="lobby-card">
+        <div class="lobby-head">
+          <div>
+            <div class="tour-tag">HUAYI PRO TOUR • 3D BADMINTON</div>
+            <h1>🏸 華醫 3D 羽球公開賽</h1>
+          </div>
+          <div class="head-right">
+            <span id="bm-wallet" class="stat-chip">🪙 獎金：0</span>
+            <span id="bm-career" class="stat-chip dark">🏆 戰績 0 勝 0 敗</span>
+            <a href="./index.html" class="glass-btn">🏠 回華醫小遊戲</a>
+          </div>
+        </div>
+
+        <div class="sec-label">1. 選擇出賽選手</div>
+        <div id="bm-athlete-grid" class="pick-grid"></div>
+
+        <div class="sec-label">2. 裝備專業羽球拍（贏得比賽獎金解鎖）</div>
+        <div id="bm-racket-grid" class="pick-grid"></div>
+
+        <div class="sec-label">3. 選擇比賽場館</div>
+        <div id="bm-arena-grid" class="pick-grid"></div>
+
+        <div class="two-col">
+          <div>
+            <div class="sec-label">4. 對手強度</div>
+            <div id="bm-diff-grid" class="pick-grid"></div>
+          </div>
+          <div>
+            <div class="sec-label">5. 單局制分數</div>
+            <div id="bm-points-bar" class="points-bar">
+              <button type="button" class="pt-btn" data-pts="7">7 分快打</button>
+              <button type="button" class="pt-btn active" data-pts="11">11 分標準</button>
+              <button type="button" class="pt-btn" data-pts="21">21 分正規</button>
+            </div>
+            <div class="controls-guide">
+              💡 <b>操作方式（智慧自動瞄準・支援純鍵盤）</b>：<b>W A S D／方向鍵</b> 跑位兼微調左右｜系統<b>自動瞄準對手空檔</b>｜<b>J／Q（或左鍵）</b> 發球與高遠球｜<b>K／E（或右鍵）</b> 網前放小球｜<b>空白鍵／L</b> 起跳重殺！（中文注音模式下也能直接按）
+            </div>
+          </div>
+        </div>
+
+        <button id="btn-start-match" type="button" class="btn-start-match" disabled>⏳ 載入 Blender 寫實球具模型中...</button>
+      </div>
+    </div>
+
+    <!-- 賽後頒獎統計視窗 -->
+    <div id="bm-finish-modal" class="lobby-backdrop hidden">
+      <div class="lobby-card finish-card">
+        <div class="tour-tag">OFFICIAL MATCH RESULT</div>
+        <h2 id="bm-finish-title">🏆 奪下冠軍！</h2>
+        <div id="bm-finish-score" class="finish-score">林承宇 11 : 7 戴紫晴</div>
+        <div id="bm-finish-stats" class="finish-stats"></div>
+        <div id="bm-finish-reward" class="finish-reward"></div>
+        <div class="finish-actions">
+          <button id="btn-bm-rematch" type="button" class="btn-start-match">🔄 再戰一局</button>
+          <button id="btn-bm-back-lobby" type="button" class="glass-btn dark-btn">⚙️ 換選手／場館</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="badminton/js/main.js?v=7"></script>
+</body>
+</html>

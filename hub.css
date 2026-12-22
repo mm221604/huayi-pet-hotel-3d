@@ -246,6 +246,36 @@ html, body {
   border-bottom: 3px solid #6b4226;
 }
 
+/* 華醫 3D 羽球公開賽寫實體育館封面 */
+.cover-badminton {
+  background: linear-gradient(180deg, #0f172a 0%, #1e293b 52%, #065f46 52%, #047857 100%);
+}
+
+/* 華醫毛孩王國塔防封面 */
+.cover-td {
+  background: linear-gradient(180deg, #bae6fd 0%, #fef3c7 56%, #6fbf52 56%, #4d7c0f 100%);
+}
+
+.td-strip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 16px;
+  background: linear-gradient(90deg, #f59e0b, #22c55e, #38bdf8, #f59e0b);
+  border-bottom: 3px solid #6b4226;
+}
+
+.court-strip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 16px;
+  background: linear-gradient(90deg, #10b981, #38bdf8, #facc15, #10b981);
+  border-bottom: 3px solid #6b4226;
+}
+
 /* 極速賽車開發中卡片封面 */
 .cover-race {
   background: linear-gradient(180deg, #bae6fd 0%, #e0f2fe 58%, #64748b 58%, #475569 100%);

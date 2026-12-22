@@ -17,7 +17,7 @@
     <header class="hub-hero">
       <div class="hero-badge">🎮 華醫遊樂場</div>
       <h1>華醫小遊戲</h1>
-      <p class="hero-sub">挑一張遊戲卡片出發吧！目前可以遊玩《華醫寵物旅館店》，我們接下來馬上要開做超可愛的《華醫貓狗賽車》囉！</p>
+      <p class="hero-sub">挑一張遊戲卡片出發吧！目前已有《華醫寵物旅館店》、《華醫貓狗賽車》、《華醫 3D 羽球公開賽》與全新微縮 3D《華醫毛孩王國塔防》等你挑戰！</p>
     </header>
 
     <section class="game-grid" aria-label="遊戲列表">
@@ -71,7 +71,78 @@
         </div>
       </article>
 
-      <!-- 卡片 3：華醫大冒險 GTA（待開發） -->
+      <!-- 卡片 3：華醫 3D 羽球公開賽（全新寫實開放） -->
+      <article class="game-card playable">
+        <a href="./badminton.html" class="card-cover cover-badminton" aria-label="進入華醫 3D 羽球公開賽">
+          <div class="court-strip"></div>
+          <span class="card-badge badge-live">✨ 寫實新作</span>
+          <svg class="race-svg" viewBox="0 0 280 140" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="華醫 3D 羽球公開賽插圖">
+            <rect x="20" y="92" width="240" height="36" rx="4" fill="#15803d" stroke="#f8fafc" stroke-width="2.5" />
+            <line x1="140" y1="92" x2="140" y2="128" stroke="#f8fafc" stroke-width="2" />
+            <line x1="36" y1="110" x2="244" y2="110" stroke="#f8fafc" stroke-width="2" />
+            <line x1="140" y1="48" x2="140" y2="108" stroke="#cbd5e1" stroke-width="3" />
+            <rect x="52" y="54" width="176" height="24" fill="rgba(15,23,42,0.45)" stroke="#f8fafc" stroke-width="2" />
+            <g transform="translate(88, 42) rotate(-28)">
+              <ellipse cx="0" cy="-18" rx="18" ry="23" fill="none" stroke="#facc15" stroke-width="4" />
+              <line x1="0" y1="5" x2="0" y2="38" stroke="#e2e8f0" stroke-width="4" stroke-linecap="round" />
+            </g>
+            <g transform="translate(186, 36) rotate(35)">
+              <circle cx="0" cy="0" r="7" fill="#ffffff" stroke="#ef4444" stroke-width="2.5" />
+              <polygon points="-7,-2 7,-2 11,-20 -11,-20" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" />
+            </g>
+            <path d="M98 44 Q142 12 180 34" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="5 5" />
+          </svg>
+        </a>
+        <div class="card-body">
+          <div class="card-title-row">
+            <h2>🏸 華醫 3D 羽球公開賽</h2>
+            <span id="badminton-save-badge" class="save-pill hidden"></span>
+          </div>
+          <div class="tag-row">
+            <span class="tag">寫實 PBR 光影</span>
+            <span class="tag">鍵盤＋滑鼠瞄準</span>
+            <span class="tag">起跳重殺測速</span>
+          </div>
+          <p class="card-desc">站上標準國際羽球場館！WASD 跑位搭配滑鼠瞄準發球、左鍵高遠球、右鍵放小球、空白鍵起跳重殺飆破 300 km/h！</p>
+          <a id="btn-play-badminton" href="./badminton.html" class="card-cta cta-play">▶ 進入球場</a>
+        </div>
+      </article>
+
+      <!-- 卡片 4：華醫毛孩王國：3D 塔防保衛戰 -->
+      <article class="game-card playable">
+        <a href="./td.html" class="card-cover cover-td" aria-label="進入華醫毛孩王國塔防">
+          <div class="td-strip"></div>
+          <span class="card-badge badge-live">✨ 微縮 3D 新作</span>
+          <svg class="race-svg" viewBox="0 0 280 140" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="華醫毛孩王國塔防城堡插圖">
+            <rect x="26" y="102" width="228" height="22" rx="6" fill="#8b5e3c" stroke="#5c3218" stroke-width="3" />
+            <rect x="22" y="94" width="236" height="14" rx="5" fill="#6fbf52" stroke="#5c3218" stroke-width="3" />
+            <path d="M24 100 Q95 96 140 100 T246 100" fill="none" stroke="#e7d3ad" stroke-width="10" stroke-linecap="round" />
+            <rect x="172" y="50" width="66" height="52" rx="4" fill="#f5ecd8" stroke="#5c3218" stroke-width="3.5" />
+            <polygon points="164,52 205,22 246,52" fill="#e11d48" stroke="#5c3218" stroke-width="3.5" stroke-linejoin="round" />
+            <rect x="195" y="72" width="20" height="30" rx="10" fill="#78350f" stroke="#5c3218" stroke-width="2.5" />
+            <rect x="64" y="64" width="38" height="38" rx="4" fill="#cbd5e1" stroke="#5c3218" stroke-width="3" />
+            <polygon points="60,64 83,44 106,64" fill="#16a34a" stroke="#5c3218" stroke-width="3" stroke-linejoin="round" />
+            <circle cx="132" cy="76" r="14" fill="#f59e0b" stroke="#5c3218" stroke-width="3" />
+            <polygon points="122,64 127,52 132,63" fill="#f59e0b" stroke="#5c3218" stroke-width="2.5" />
+            <polygon points="134,63 139,52 144,64" fill="#f59e0b" stroke="#5c3218" stroke-width="2.5" />
+          </svg>
+        </a>
+        <div class="card-body">
+          <div class="card-title-row">
+            <h2>🏰 華醫毛孩王國塔防</h2>
+            <span id="td-save-badge" class="save-pill hidden"></span>
+          </div>
+          <div class="tag-row">
+            <span class="tag">3D 微縮模型</span>
+            <span class="tag">塔防＋英雄雙控</span>
+            <span class="tag">寶石永久強化</span>
+          </div>
+          <p class="card-desc">蓋柴犬弓手塔、橘貓法師塔、骨頭迫擊砲與冰霜貴賓塔！同時親自操控英雄阿柴或阿橘滿場跑位放 Q/E 大招擊退機械貓王！</p>
+          <a id="btn-play-td" href="./td.html" class="card-cta cta-play">▶ 保衛毛孩王國</a>
+        </div>
+      </article>
+
+      <!-- 卡片 5：華醫大冒險 GTA（待開發） -->
       <article class="game-card coming-soon">
         <div class="card-cover cover-gta">
           <div class="neon-strip"></div>
@@ -145,6 +216,43 @@
             if (rBadge) {
               rBadge.textContent = '🪙 ' + rSave.coins + ' 金幣・🏎️ ' + cars + ' 台車';
               rBadge.classList.remove('hidden');
+            }
+          }
+        }
+      } catch (e) {
+        // ignore
+      }
+
+      try {
+        var bRaw = window.localStorage.getItem('huayi_badminton_save_v1');
+        if (bRaw) {
+          var bSave = JSON.parse(bRaw);
+          if (bSave && typeof bSave.wins === 'number') {
+            var bBadge = document.getElementById('badminton-save-badge');
+            var spdText = bSave.fastestSmashKmh > 0 ? '・⚡' + bSave.fastestSmashKmh + 'km/h' : '';
+            if (bBadge) {
+              bBadge.textContent = '🏆 ' + bSave.wins + ' 勝' + spdText;
+              bBadge.classList.remove('hidden');
+            }
+          }
+        }
+      } catch (e) {
+        // ignore
+      }
+
+      try {
+        var tdRaw = window.localStorage.getItem('huayi_pet_td_save_v1');
+        if (tdRaw) {
+          var tdSave = JSON.parse(tdRaw);
+          if (tdSave && typeof tdSave.gems === 'number') {
+            var tdBadge = document.getElementById('td-save-badge');
+            var totalStars = 0;
+            if (tdSave.mapStars) {
+              Object.keys(tdSave.mapStars).forEach(function (k) { totalStars += Number(tdSave.mapStars[k]) || 0; });
+            }
+            if (tdBadge) {
+              tdBadge.textContent = '⭐ ' + totalStars + ' 星・💎 ' + tdSave.gems + ' 寶石';
+              tdBadge.classList.remove('hidden');
             }
           }
         }
