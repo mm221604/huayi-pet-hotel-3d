@@ -1,118 +1,90 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>華醫毛孩王國：3D 塔防保衛戰</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><text y='52' font-size='52'>🏰</text></svg>" />
-  <link rel="stylesheet" href="td/css/td.css" />
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-      }
-    }
-  </script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>華醫毛孩王國：3D 塔防保衛戰</title>
+<meta name="description" content="召集柴犬、貓咪、鬥牛犬與倉鼠守城，6 種防禦塔、12 種進化分支、4 張地圖與 3 隻機械魔王。">
+<link rel="stylesheet" href="./td/css/td.css">
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
 </head>
-<body>
-  <div id="td-app">
-    <canvas id="td-canvas"></canvas>
-    <canvas id="td-overlay-2d"></canvas>
-    <div id="td-toast" class="td-toast"></div>
+<body class="loading">
+<canvas id="view"></canvas>
+<canvas id="overlay"></canvas>
+<div id="vignette"></div>
 
-    <!-- 戰鬥頂部列 -->
-    <div id="td-hud-top" class="td-hud-top hidden">
-      <div class="td-nav-group">
-        <a href="./index.html" class="glass-btn">🏠 華醫小遊戲</a>
-        <button id="btn-td-lobby" type="button" class="glass-btn">⚙️ 換地圖／英雄</button>
-        <button id="btn-td-bgm" type="button" class="glass-btn">🔇 音樂關</button>
-        <button id="btn-td-sfx" type="button" class="glass-btn">🔊 音效開</button>
+<section id="loader">
+  <p class="kicker">HUAYI PET KINGDOM</p>
+  <h1>華醫毛孩王國</h1>
+  <div class="bar"><i id="load-bar"></i></div>
+  <p id="load-text">毛孩們正在集合…</p>
+</section>
+
+<section id="lobby" hidden>
+  <div class="lobby-main panel">
+    <header>
+      <div>
+        <p class="kicker">3D 塔防保衛戰</p>
+        <h1>華醫毛孩王國</h1>
       </div>
-
-      <div class="td-status-bar">
-        <span id="td-lives" class="stat-pill lives">❤️ 20/20</span>
-        <span id="td-gold" class="stat-pill gold">🪙 260G</span>
-        <span id="td-wave" class="stat-pill">🌊 第 1 / 8 波</span>
-      </div>
-
-      <div class="td-right-controls">
-        <button id="btn-td-cam" type="button" class="glass-btn">🎥 微縮斜角</button>
-        <button id="btn-td-speed" type="button" class="glass-btn">▶ 1x 正常速</button>
-        <button id="btn-td-next-wave" type="button" class="btn-wave">▶ 出動第 1 波！</button>
-      </div>
-    </div>
-
-    <!-- 浮動建塔／升級選單 -->
-    <div id="td-build-card" class="build-card hidden">
-      <div id="td-build-card-body"></div>
-    </div>
-
-    <!-- 底部英雄操作與大招列 -->
-    <div id="td-hud-bottom" class="td-hud-bottom hidden">
-      <div class="hero-bar">
-        <div class="hero-avatar-wrap">
-          <img id="td-hero-avatar" src="./assets/2d/pet_shiba.png" alt="英雄頭像" class="hero-avatar" />
-        </div>
-        <div class="hero-info">
-          <div id="td-hero-name" class="hero-name">🛡️ 騎士店長・阿柴</div>
-          <div class="hero-hp-track">
-            <div id="td-hero-hp-fill" class="hero-hp-fill" style="width:100%"></div>
-            <div id="td-hero-hp-text" class="hero-hp-text">380 / 380</div>
-          </div>
-        </div>
-        <button id="btn-td-skill-q" type="button" class="skill-btn"></button>
-        <button id="btn-td-skill-e" type="button" class="skill-btn"></button>
-      </div>
-      <div class="td-mini-help">
-        <b>左鍵拖曳</b> 旋轉 3D 視角 ｜ <b>左鍵輕點地基</b> 蓋塔升級 ｜ <b>WASD 或右鍵</b> 移動英雄 ｜ <b>Q／E</b> 放英雄大招
-      </div>
-    </div>
-
-    <!-- 賽前大廳 -->
-    <div id="td-lobby" class="lobby-backdrop">
-      <div class="lobby-card">
-        <div class="lobby-head">
-          <div>
-            <div class="tour-tag">HUAYI PET KINGDOM • 3D MINIATURE TOWER DEFENSE</div>
-            <h1>🏰 華醫毛孩王國：3D 塔防保衛戰</h1>
-          </div>
-          <div class="head-right">
-            <span id="td-gems-badge" class="stat-chip">💎 王國寶石：0</span>
-            <span id="td-kills-badge" class="stat-chip">🤖 累計擊退：0</span>
-            <a href="./index.html" class="glass-btn dark-btn">🏠 回華醫小遊戲</a>
-          </div>
-        </div>
-
-        <div class="sec-label">1. 選擇 3D 微縮戰場地圖</div>
-        <div id="td-map-grid" class="pick-grid"></div>
-
-        <div class="sec-label">2. 選擇你的主戰英雄（可場上自由跑位＋施放雙大招）</div>
-        <div id="td-hero-grid" class="pick-grid"></div>
-
-        <div class="sec-label">3. 王國寶石科技強化（過關賺寶石永久強化）</div>
-        <div id="td-upgrade-grid" class="upgrade-grid"></div>
-
-        <button id="btn-td-start" type="button" class="btn-start-match" disabled>⏳ 載入 Blender 3D 微縮模型中...</button>
-      </div>
-    </div>
-
-    <!-- 勝敗結算視窗 -->
-    <div id="td-finish-modal" class="lobby-backdrop hidden">
-      <div class="lobby-card finish-card">
-        <div class="tour-tag">KINGDOM DEFENSE REPORT</div>
-        <h2 id="td-finish-title">🏆 守衛成功！</h2>
-        <div id="td-finish-stars" class="finish-stars">⭐⭐⭐</div>
-        <div id="td-finish-stats" class="finish-stats"></div>
-        <div id="td-finish-reward" class="finish-reward"></div>
-        <div class="finish-actions">
-          <button id="btn-td-rematch" type="button" class="btn-start-match">🔄 再守一局</button>
-          <button id="btn-td-back-lobby" type="button" class="glass-btn dark-btn">⚙️ 回大廳強化／換關卡</button>
-        </div>
-      </div>
+      <a class="icon-btn" href="./index.html" title="回華醫小遊戲" data-ico="home"></a>
+    </header>
+    <h2>選擇戰場</h2>
+    <div id="maps"></div>
+    <p id="map-desc"></p>
+    <h2>出戰英雄</h2>
+    <div id="heroes"></div>
+    <h2>難度</h2>
+    <div id="diffs" class="seg"></div>
+    <div class="start-row">
+      <button id="btn-start" class="gold big">開始守城</button>
+      <button id="btn-endless" class="ghost big">無盡模式</button>
     </div>
   </div>
+  <div class="lobby-side">
+    <div class="gems panel"><span data-ico="gem"></span><b id="gems">0</b></div>
+    <button id="btn-upgrades" class="panel side-btn"><span data-ico="hammer"></span>王國強化</button>
+    <button id="btn-codex" class="panel side-btn"><span data-ico="book"></span>圖鑑</button>
+  </div>
+</section>
 
-  <script type="module" src="td/js/main.js"></script>
+<section id="hud" hidden>
+  <div id="top">
+    <div class="pills panel">
+      <span class="pill" title="城堡生命"><i data-ico="heart"></i><b id="lives"></b></span>
+      <span class="pill" title="金幣"><i data-ico="coin"></i><b id="gold"></b></span>
+      <span class="pill" title="波次"><i data-ico="flag"></i><b id="wave"></b></span>
+    </div>
+    <div class="tools panel">
+      <button class="icon-btn" id="btn-cam" title="切換視角" data-ico="camera"></button>
+      <button class="icon-btn" id="btn-music" title="音樂" data-ico="music"></button>
+      <button class="icon-btn" id="btn-sfx" title="音效" data-ico="sound"></button>
+      <button class="icon-btn" id="btn-speed" title="遊戲速度（F）">1×</button>
+      <button class="icon-btn" id="btn-pause" title="暫停（P）" data-ico="pause"></button>
+    </div>
+  </div>
+  <div id="boss" hidden><img alt=""><div><b></b><div class="bar"><i></i></div></div></div>
+  <div id="next" class="panel">
+    <p id="next-title"></p>
+    <div id="next-list"></div>
+    <button id="btn-wave" class="gold"><span id="wave-label"></span><i id="wave-fill"></i></button>
+  </div>
+  <div id="hero" class="panel">
+    <button id="hero-face" title="鏡頭看向英雄"><img alt=""><em id="hero-lv"></em></button>
+    <div id="hero-bars"><b id="hero-name"></b><div class="bar hp"><i></i></div><div class="bar xp"><i></i></div></div>
+    <button class="skill" data-slot="q"></button>
+    <button class="skill" data-slot="e"></button>
+    <button class="skill" data-slot="r"></button>
+  </div>
+  <div id="tip" class="panel" hidden></div>
+  <div id="card" class="panel" hidden></div>
+  <div id="intro" class="panel" hidden></div>
+  <div id="banner"></div>
+</section>
+<div id="toast"></div>
+<div id="modal" hidden><div class="panel"></div></div>
+<script type="module" src="./td/js/main.js"></script>
 </body>
 </html>

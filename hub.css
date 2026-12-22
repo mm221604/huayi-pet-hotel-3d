@@ -253,7 +253,7 @@ html, body {
 
 /* 華醫毛孩王國塔防封面 */
 .cover-td {
-  background: linear-gradient(180deg, #bae6fd 0%, #fef3c7 56%, #6fbf52 56%, #4d7c0f 100%);
+  background: #7fb95a url('td/cover.jpg') center / cover;
 }
 
 .td-strip {

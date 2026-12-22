@@ -1,70 +1,59 @@
+import { UPGRADES, upgradeCost } from './config.js';
+
 const SAVE_KEY = 'huayi_pet_td_save_v1';
+const num = (v) => Number(v) || 0;
+const obj = (v) => (v && typeof v === 'object' ? v : {});
 
 export function loadTdSave() {
-  const fallback = {
-    gems: 0,
-    totalKills: 0,
-    mapStars: {},
-    upgrades: {
-      treasury: 0,
-      smithy: 0,
-      crest: 0
-    }
-  };
+  let raw = {};
   try {
-    const raw = window.localStorage.getItem(SAVE_KEY);
-    if (!raw) return fallback;
-    const parsed = JSON.parse(raw);
-    return {
-      gems: Number(parsed.gems) || 0,
-      totalKills: Number(parsed.totalKills) || 0,
-      mapStars: parsed.mapStars && typeof parsed.mapStars === 'object' ? parsed.mapStars : {},
-      upgrades: {
-        treasury: Number(parsed.upgrades?.treasury) || 0,
-        smithy: Number(parsed.upgrades?.smithy) || 0,
-        crest: Number(parsed.upgrades?.crest) || 0
-      }
-    };
-  } catch {
-    return fallback;
+    raw = obj(JSON.parse(window.localStorage.getItem(SAVE_KEY)));
+  } catch (err) {
+    console.warn('讀不到塔防存檔，改用新進度', err);
   }
+  const upgrades = {};
+  for (const u of UPGRADES) upgrades[u.id] = Math.min(u.max, num(obj(raw.upgrades)[u.id]));
+  return {
+    gems: num(raw.gems), totalKills: num(raw.totalKills), mapStars: obj(raw.mapStars), upgrades,
+    endlessBest: obj(raw.endlessBest), hardClears: obj(raw.hardClears), seen: obj(raw.seen),
+    prefs: { diff: 'normal', hero: 'shiba_knight', music: true, sfx: true, ...obj(raw.prefs) }
+  };
 }
 
 export function saveTdData(data) {
   try {
     window.localStorage.setItem(SAVE_KEY, JSON.stringify(data));
-  } catch {
-    // 忽略隱私模式無法寫入 localStorage 的狀況
+  } catch (err) {
+    console.warn('瀏覽器不允許寫入塔防存檔', err);
   }
 }
 
-export function recordTdOutcome(mapId, won, stars, kills, baseGemReward) {
-  const save = loadTdSave();
+export function recordOutcome(save, { mapDef, diff, diffId, won, stars, kills, endlessWave }) {
   save.totalKills += kills;
-  let earnedGems = 0;
-  if (won) {
-    const prevStars = Number(save.mapStars[mapId]) || 0;
-    const bonusFirstClear = prevStars === 0 ? baseGemReward : Math.max(1, Math.floor(baseGemReward * 0.5));
-    const starBonus = stars === 3 ? 2 : stars === 2 ? 1 : 0;
-    earnedGems = bonusFirstClear + starBonus;
-    save.gems += earnedGems;
-    if (stars > prevStars) save.mapStars[mapId] = stars;
+  let gems = 0;
+  if (endlessWave !== null) {
+    save.endlessBest[mapDef.id] = Math.max(num(save.endlessBest[mapDef.id]), endlessWave);
+    gems = Math.floor(endlessWave / 3);
+  } else if (won) {
+    const prev = num(save.mapStars[mapDef.id]);
+    gems = (prev === 0 ? mapDef.gemReward : Math.max(1, Math.floor(mapDef.gemReward / 2))) + Math.max(0, stars - 1) + diff.gem;
+    save.mapStars[mapDef.id] = Math.max(prev, stars);
+    if (diffId === 'hard') save.hardClears[mapDef.id] = true;
   } else if (kills >= 12) {
-    earnedGems = 1;
-    save.gems += 1;
+    gems = 1;
   }
+  save.gems += gems;
   saveTdData(save);
-  return { save, earnedGems };
+  return gems;
 }
 
-export function buyKingdomUpgrade(upgradeDef) {
-  const save = loadTdSave();
-  const lvl = save.upgrades[upgradeDef.id] || 0;
-  if (lvl >= upgradeDef.maxLevel) return { ok: false, reason: 'max', save };
-  const cost = upgradeDef.costs[lvl];
-  if (save.gems < cost) return { ok: false, reason: 'gems', need: cost - save.gems, save };
+export function buyUpgrade(save, def) {
+  const lv = save.upgrades[def.id];
+  if (lv >= def.max) return { ok: false, reason: '已經滿級' };
+  const cost = upgradeCost(lv);
+  if (save.gems < cost) return { ok: false, reason: `還差 ${cost - save.gems} 顆寶石` };
   save.gems -= cost;
-  save.upgrades[upgradeDef.id] = lvl + 1;
+  save.upgrades[def.id] = lv + 1;
   saveTdData(save);
-  return { ok: true, save, newLevel: lvl + 1 };
+  return { ok: true };
 }
